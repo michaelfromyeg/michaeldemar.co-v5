@@ -1,4 +1,4 @@
-// src/app/design/[id]/page.tsx
+// src/app/design/[slug]/page.tsx
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { formatDate } from "@/lib/utils";
@@ -14,20 +14,20 @@ import { ImageGallery } from "@/components/image-gallery";
 
 interface PageProps {
     params: {
-        id: string;
+        slug: string;
     };
 }
 
 export async function generateStaticParams() {
     return designData.projects.map((project) => ({
-        id: project.id,
+        slug: project.slug,
     }));
 }
 
 export async function generateMetadata(
     { params }: PageProps
 ): Promise<Metadata> {
-    const project = designData.projects.find(p => p.id === params.id);
+    const project = designData.projectsBySlug[params.slug];
 
     if (!project) {
         return {
@@ -38,12 +38,12 @@ export async function generateMetadata(
 
     return {
         title: `${project.title} | Design | Michael DeMarco`,
-        description: `Design case study for ${project.title}`,
+        description: project.description || `Design case study for ${project.title}`,
     };
 }
 
-export default async function DesignProjectPage({ params }: PageProps) {
-    const project = designData.projects.find(p => p.id === params.id);
+export default function DesignProjectPage({ params }: PageProps) {
+    const project = designData.projectsBySlug[params.slug];
 
     if (!project) {
         notFound();
@@ -61,6 +61,9 @@ export default async function DesignProjectPage({ params }: PageProps) {
 
             <header className="mb-12">
                 <h1 className="text-4xl font-bold tracking-tight mb-4">{project.title}</h1>
+                {project.description && (
+                    <p className="text-lg text-muted-foreground mb-4">{project.description}</p>
+                )}
                 <div className="flex items-center gap-4 text-muted-foreground">
                     {project.publishedDate && (
                         <div className="flex items-center gap-2">
@@ -77,17 +80,19 @@ export default async function DesignProjectPage({ params }: PageProps) {
                 </div>
             </header>
 
-            <div className="prose prose-gray dark:prose-invert max-w-none mb-12">
-                <MDXRemote
-                    source={project.content ?? ""}
-                    options={{
-                        mdxOptions: {
-                            remarkPlugins: [remarkGfm, remarkBreaks],
-                            rehypePlugins: [rehypePrism, rehypeRaw],
-                        },
-                    }}
-                />
-            </div>
+            {project.content && (
+                <div className="prose prose-gray dark:prose-invert max-w-none mb-12">
+                    <MDXRemote
+                        source={project.content}
+                        options={{
+                            mdxOptions: {
+                                remarkPlugins: [remarkGfm, remarkBreaks],
+                                rehypePlugins: [rehypePrism, rehypeRaw],
+                            },
+                        }}
+                    />
+                </div>
+            )}
 
             {project.images.length > 0 && (
                 <div className="mt-16">
