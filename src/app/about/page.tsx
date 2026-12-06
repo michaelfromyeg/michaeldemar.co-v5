@@ -141,7 +141,7 @@ export default function AboutPage() {
                 performance tooling. I managed to snag a return offer to the
                 Collections (Databases) team, where I work on front-end
                 performance. When I&apos;m not coding, you&apos;ll find me
-                exploring (either aboard or in San Francisco), reading, watching
+                exploring (either abroad or in San Francisco), reading, watching
                 movies, building half-baked side projects, playing sports,
                 making music, or spending time with friends and family.
               </p>
@@ -166,7 +166,7 @@ export default function AboutPage() {
           <div className="flex flex-col items-center space-y-2">
             <div className="h-72 w-72 overflow-hidden rounded-lg">
               <Image
-                src="/images/me.jpg"
+                src="/images/me.webp"
                 alt="My headshot from my time at Notion"
                 width={300}
                 height={300}
@@ -181,7 +181,7 @@ export default function AboutPage() {
           <div className="flex flex-col items-center space-y-2">
             <div className="h-72 w-72 overflow-hidden rounded-lg">
               <Image
-                src="/images/scrabble.png"
+                src="/images/scrabble.webp"
                 alt="My friends and I"
                 width={300}
                 height={300}
@@ -196,7 +196,7 @@ export default function AboutPage() {
           <div className="flex flex-col items-center space-y-2">
             <div className="h-72 w-72 overflow-hidden rounded-lg">
               <Image
-                src="/images/leo1.png"
+                src="/images/leo.webp"
                 alt="A picture of my pet tortoise Leo"
                 width={300}
                 height={300}
