@@ -5,38 +5,44 @@ import { useTheme } from 'next-themes'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { MessageCircle } from 'lucide-react'
 
+// Public giscus identifiers for this repo's Discussions (from giscus.app).
+const GISCUS_REPO = 'michaelfromyeg/michaeldemar.co-v5'
+const GISCUS_REPO_ID = 'R_kgDONh94jg'
+const GISCUS_CATEGORY = 'Announcements'
+const GISCUS_CATEGORY_ID = 'DIC_kwDONh94js4Clhao'
+
 interface CommentsProps {
   slug: string
   title: string
 }
 
 export function Comments({ slug }: CommentsProps) {
-  const { theme } = useTheme()
+  const { resolvedTheme } = useTheme()
   const commentsRef = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
-    if (!commentsRef.current) return
+    const container = commentsRef.current
+    if (!container) return
 
-    // Remove existing script if any
-    const existingScript = document.querySelector('script[src*="giscus"]')
-    if (existingScript) existingScript.remove()
+    // Re-running (e.g. on theme change) must replace the old widget, not add a second one
+    container.replaceChildren()
 
     const script = document.createElement('script')
     script.src = 'https://giscus.app/client.js'
 
     // Required parameters
-    script.setAttribute('data-repo', process.env.NEXT_PUBLIC_GISCUS_REPO!)
-    script.setAttribute('data-repo-id', process.env.NEXT_PUBLIC_GISCUS_REPO_ID!)
-    script.setAttribute('data-category', 'Announcements')
-    script.setAttribute(
-      'data-category-id',
-      process.env.NEXT_PUBLIC_GISCUS_CATEGORY_ID!
-    )
+    script.setAttribute('data-repo', GISCUS_REPO)
+    script.setAttribute('data-repo-id', GISCUS_REPO_ID)
+    script.setAttribute('data-category', GISCUS_CATEGORY)
+    script.setAttribute('data-category-id', GISCUS_CATEGORY_ID)
 
     // Optional parameters
     script.setAttribute('data-mapping', 'specific')
     script.setAttribute('data-term', `blog/${slug}`)
-    script.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light')
+    script.setAttribute(
+      'data-theme',
+      resolvedTheme === 'dark' ? 'dark' : 'light'
+    )
     script.setAttribute('data-reactions-enabled', '1')
     script.setAttribute('data-emit-metadata', '0')
     script.setAttribute('data-input-position', 'top')
@@ -46,8 +52,8 @@ export function Comments({ slug }: CommentsProps) {
     script.crossOrigin = 'anonymous'
     script.async = true
 
-    commentsRef.current.appendChild(script)
-  }, [slug, theme])
+    container.appendChild(script)
+  }, [slug, resolvedTheme])
 
   return (
     <Card className="mt-8">

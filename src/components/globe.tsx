@@ -58,7 +58,7 @@ interface TravelGlobeProps {
 export default function TravelGlobe({ itineraries }: TravelGlobeProps) {
   const globeRef = useRef<GlobeMethods | undefined>(undefined)
   const containerRef = useRef<HTMLDivElement>(null)
-  const { theme } = useTheme()
+  const { resolvedTheme: theme } = useTheme()
   const [activePoint, setActivePoint] = useState<GlobePoint | null>(null)
   const [dimensions, setDimensions] = useState({ width: 800, height: 500 })
   const [pathIndex, setPathIndex] = useState(0)
