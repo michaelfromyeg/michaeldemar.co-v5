@@ -9,7 +9,6 @@ import {
   FaInstagram,
   FaYoutube,
 } from 'react-icons/fa6'
-import { useMemo } from 'react'
 import {
   Popover,
   PopoverContent,
@@ -17,9 +16,11 @@ import {
 } from '@/components/ui/popover'
 import { SOCIAL_PROFILES } from '@/lib/profiles'
 
-export default function Footer() {
-  const year = useMemo(() => new Date().getFullYear(), [])
+// Footer is a server component on statically rendered pages, so this is the
+// build year; every deploy refreshes it.
+const year = new Date().getFullYear()
 
+export default function Footer() {
   return (
     <footer className="border-t">
       <div className="container mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-10 sm:px-6 md:h-auto md:flex-row md:py-4 lg:px-8">
