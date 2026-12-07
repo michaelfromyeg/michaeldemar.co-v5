@@ -57,19 +57,27 @@ const SearchResult = ({
   <CommandItem
     value={item.id}
     onSelect={() => onSelect(item)}
-    className="text-muted-foreground flex flex-col items-start py-3"
+    className="group text-muted-foreground flex flex-col items-start py-3"
   >
-    <span className="text-foreground font-medium">{item.title}</span>
+    <span className="text-foreground group-data-[selected=true]:text-accent-foreground font-medium">
+      {item.title}
+    </span>
     {item.description && (
       <span className="line-clamp-1 text-xs">{item.description}</span>
     )}
     {(item.tags?.length || item.date) && (
       <div className="mt-1 flex flex-wrap items-center gap-1">
-        {item.tags && item.tags.length > 0 && <TagList tags={item.tags} />}
+        {item.tags && item.tags.length > 0 && (
+          <TagList
+            tags={item.tags}
+            // Tags use primary, which matches the selected row's accent in dark mode
+            className="group-data-[selected=true]:*:bg-accent-foreground/15 group-data-[selected=true]:*:text-accent-foreground"
+          />
+        )}
         {item.date && (
           <time
             dateTime={item.date}
-            className="text-muted-foreground/80 text-xs"
+            className="text-muted-foreground/80 group-data-[selected=true]:text-accent-foreground/80 text-xs"
           >
             {new Date(item.date).toLocaleDateString()}
           </time>
@@ -176,6 +184,7 @@ export function SearchModal() {
       />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
+          aria-describedby={undefined}
           className={`fixed ${
             isMobile
               ? isKeyboardVisible

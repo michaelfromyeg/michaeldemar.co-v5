@@ -27,7 +27,7 @@
   --muted: hsl(39 33% 63%); /* Warmer beige/bronze, true to Gruvbox light */
   --muted-foreground: hsl(27 19% 46%);
   --accent: hsl(32 98% 55%);
-  --accent-foreground: hsl(44 86% 87%);
+  --accent-foreground: hsl(0 0% 15%);
   --destructive: hsl(0 100% 31%);
   --destructive-foreground: hsl(44 86% 87%);
   --border: hsl(39 33% 63%);
