@@ -3,6 +3,7 @@ import './load-env'
 import fs from 'fs/promises'
 import path from 'path'
 import https from 'https'
+import { toPublicSubdomains, type CloudflareRecord } from './public-subdomains'
 
 const DOMAIN = 'michaeldemar.co'
 const OUTPUT_PATH = path.join(process.cwd(), 'src/data/subdomains.json')
@@ -10,21 +11,6 @@ const OUTPUT_PATH = path.join(process.cwd(), 'src/data/subdomains.json')
 // You'll need to set these in your .env file
 const CF_ZONE_ID = process.env.CF_ZONE_ID
 const CF_API_TOKEN = process.env.CF_API_TOKEN
-
-interface CloudflareRecord {
-  name: string
-  type: string
-  content: string
-  proxied: boolean
-}
-
-interface SubdomainInfo {
-  name: string
-  type: string
-  active: boolean
-  proxied: boolean
-  target?: string
-}
 
 async function getCloudflareRecords(): Promise<CloudflareRecord[]> {
   return new Promise((resolve, reject) => {
@@ -71,23 +57,7 @@ async function findSubdomains() {
     console.log('Fetching DNS records from Cloudflare...')
     const records = await getCloudflareRecords()
 
-    // Process records into subdomains
-    const subdomains: SubdomainInfo[] = records
-      .filter((record) => ['A', 'CNAME', 'AAAA'].includes(record.type))
-      .map((record) => ({
-        name:
-          record.name === DOMAIN ? '@' : record.name.replace(`.${DOMAIN}`, ''),
-        type: record.type,
-        active: true, // All records in Cloudflare are considered active
-        proxied: record.proxied,
-        target: record.content,
-      }))
-      .sort((a, b) => {
-        // Sort: root domain first, then alphabetically
-        if (a.name === '@') return -1
-        if (b.name === '@') return 1
-        return a.name.localeCompare(b.name)
-      })
+    const subdomains = toPublicSubdomains(records, DOMAIN)
 
     // Ensure the data directory exists
     await fs.mkdir(path.dirname(OUTPUT_PATH), { recursive: true })
