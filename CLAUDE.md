@@ -16,6 +16,7 @@ npm run quickbuild       # next build with --ignore-scripts (skips prebuild data
 # Linting and formatting
 npm run lint             # oxlint, then ESLint
 npm run typecheck        # tsc --noEmit
+npm test                 # node:test unit tests (src/**/*.test.ts, via tsx)
 npm run format           # Prettier (write)
 npm run format:check     # Prettier (check only)
 
@@ -26,7 +27,7 @@ npm run find-subdomains  # Query Cloudflare → src/data/subdomains.json
 
 `prebuild` runs `find-subdomains` then `generate-data`. `postbuild` runs `next-sitemap` (config in `next-sitemap.config.js`). Use `quickbuild` when iterating on the site without re-fetching from Notion/Cloudflare.
 
-There is no test suite. CI (`.github/workflows/ci.yml`) runs lint, typecheck and quickbuild.
+Unit tests use `node:test` and live next to the code as `*.test.ts`. CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and quickbuild.
 
 ## Architecture
 

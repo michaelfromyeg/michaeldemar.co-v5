@@ -3,6 +3,7 @@ import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
 import rehypePrism from 'rehype-prism-plus'
 import { mdxComponents } from './mdx-components'
+import { remarkDemoteHeadings } from './remark-demote-headings'
 
 import '@/styles/prism.css'
 
@@ -15,7 +16,7 @@ export function PostContent({ source }: { source: string }) {
       components={mdxComponents}
       options={{
         mdxOptions: {
-          remarkPlugins: [remarkGfm, remarkBreaks],
+          remarkPlugins: [remarkGfm, remarkBreaks, remarkDemoteHeadings],
           rehypePlugins: [
             [
               rehypePrism,
