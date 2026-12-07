@@ -14,7 +14,7 @@ npm run build            # next build (prebuild + postbuild run automatically)
 npm run quickbuild       # next build with --ignore-scripts (skips prebuild data fetch)
 
 # Linting and formatting
-npm run lint             # oxlint, then ESLint
+npm run lint             # oxlint (config in .oxlintrc.json)
 npm run typecheck        # tsc --noEmit
 npm test                 # node:test unit tests (src/**/*.test.ts, via tsx)
 npm run format           # Prettier (write)
