@@ -9,20 +9,6 @@
       "target": "76.76.21.21"
     },
     {
-      "name": "api.bento",
-      "type": "CNAME",
-      "active": true,
-      "proxied": false,
-      "target": "1udhrsqc.up.railway.app"
-    },
-    {
-      "name": "api.bereal",
-      "type": "A",
-      "active": true,
-      "proxied": false,
-      "target": "138.197.208.122"
-    },
-    {
       "name": "api.georeal",
       "type": "CNAME",
       "active": true,
