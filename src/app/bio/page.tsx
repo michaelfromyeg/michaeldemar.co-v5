@@ -24,17 +24,17 @@ const BioPage = () => {
             <h1 className="text-4xl font-bold">Michael DeMarco</h1>
             <div className="prose dark:prose-invert">
               <p>
-                Michael DeMarco is a software engineer at Notion Labs and recent
+                Michael DeMarco is a software engineer at Rowspace and a
                 Computer Science graduate from the University of British
                 Columbia. With former experience at leading technology companies
-                including Tesla, Amazon, and Samsung, Michael specializes in
-                developing performant web applications and infrastructure. As a
-                ten-time teaching assistant and recipient of multiple teaching
-                awards, he has demonstrated a commitment to computer science
-                education. Michael has contributed to various open-source
-                projects, including Kubernetes, and has conducted research in
-                algorithm synthesis at UBC&apos;s Algorithms Lab and lunar rover
-                navigation at the Canadian Space Agency.
+                including Notion, Tesla, Amazon, and Samsung, Michael
+                specializes in developing performant web applications and
+                infrastructure. As a ten-time teaching assistant and recipient
+                of multiple teaching awards, he has demonstrated a commitment to
+                computer science education. Michael has contributed to various
+                open-source projects, including Kubernetes, and has conducted
+                research in algorithm synthesis at UBC&apos;s Algorithms Lab and
+                lunar rover navigation at the Canadian Space Agency.
               </p>
             </div>
           </div>

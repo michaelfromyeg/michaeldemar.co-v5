@@ -28,8 +28,8 @@ export default function AboutPage() {
           <CardContent className="pr-6 pl-6">
             <div>
               <p>
-                Hey there! I&apos;m Michael, an Honours Computer Science
-                graduate from the{' '}
+                Hey there! I&apos;m Michael, a Computer Science graduate from
+                the{' '}
                 <a
                   href="https://ubc.ca"
                   target="_blank"
@@ -40,12 +40,12 @@ export default function AboutPage() {
                 </a>{' '}
                 and software engineer at{' '}
                 <a
-                  href="https://notion.com"
+                  href="https://rowspace.ai"
                   target="_blank"
                   rel="noreferrer"
                   className="text-primary hover:underline"
                 >
-                  Notion
+                  Rowspace
                 </a>
                 . Originally from Edmonton, Alberta, I moved to Vancouver to
                 pursue my undergraduate studies in 2019, complementing my major
@@ -82,6 +82,15 @@ export default function AboutPage() {
                 My professional journey has been shaped by diverse experiences
                 across leading tech companies and research institutions.
                 I&apos;ve had the privilege of working at{' '}
+                <a
+                  href="https://notion.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  Notion
+                </a>{' '}
+                on web performance,{' '}
                 <a
                   href="https://tesla.com/supercharger"
                   target="_blank"
@@ -145,11 +154,12 @@ export default function AboutPage() {
                 technical communication.
               </p>
               <p>
-                Currently, I&apos;m based in San Francisco, where I&apos;m
-                working full-time at Notion. I completed a post-graduate
-                internship there on the Web Infrastructure team to work on
-                performance tooling. I managed to snag a return offer to the
-                Collections (Databases) team, where I work on front-end
+                Currently, I&apos;m based in San Francisco, where I&apos;m a
+                software engineer at Rowspace, building AI that helps investment
+                firms put their data to work. Before that, I spent two years at
+                Notion: first as a post-graduate intern on the Web
+                Infrastructure team building performance tooling, then full-time
+                on the Collections (Databases) team working on front-end
                 performance. When I&apos;m not coding, you&apos;ll find me
                 exploring (either abroad or in San Francisco), reading, watching
                 movies, building half-baked side projects, playing sports,
@@ -177,7 +187,7 @@ export default function AboutPage() {
             <div className="h-72 w-72 overflow-hidden rounded-lg">
               <Image
                 src="/images/me.webp"
-                alt="My headshot from my time at Notion"
+                alt="My headshot"
                 width={300}
                 height={300}
                 className="h-full w-full object-cover"

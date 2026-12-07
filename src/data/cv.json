@@ -76,6 +76,35 @@
   },
   "work": [
     {
+      "id": "rowspace",
+      "name": "Rowspace",
+      "position": "Software Engineer",
+      "location": "San Francisco, California",
+      "url": "https://www.rowspace.ai",
+      "startDate": "2026-11-09",
+      "summary": "Building AI for investment firms.",
+      "highlights": [
+        "Building the platform that ingests, structures, and activates investment firms' data with AI."
+      ],
+      "skills": ["Python"],
+      "teams": []
+    },
+    {
+      "id": "notion-fulltime",
+      "name": "Notion",
+      "position": "Software Engineer",
+      "location": "San Francisco, California",
+      "url": "https://notion.so",
+      "startDate": "2024-10-01",
+      "endDate": "2026-10-31",
+      "summary": "Made Notion databases faster.",
+      "highlights": [
+        "Front-end performance on the Collections (Databases) team."
+      ],
+      "skills": ["TypeScript", "React"],
+      "teams": ["Collections"]
+    },
+    {
       "id": "notion",
       "name": "Notion",
       "position": "Software Engineer Intern",
