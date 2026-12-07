@@ -15,6 +15,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { SOCIAL_PROFILES } from '@/lib/profiles'
 
 export default function Footer() {
   const year = useMemo(() => new Date().getFullYear(), [])
@@ -67,7 +68,7 @@ export default function Footer() {
             <span className="sr-only">Ring</span>
           </Link>
           <Link
-            href="https://github.com/michaelfromyeg"
+            href={SOCIAL_PROFILES.github}
             target="_blank"
             rel="noreferrer"
             className="hover:bg-accent rounded-2xl p-2"
@@ -76,7 +77,7 @@ export default function Footer() {
             <span className="sr-only">GitHub</span>
           </Link>
           <Link
-            href="https://twitter.com/michaelfromyeg"
+            href={SOCIAL_PROFILES.twitter}
             target="_blank"
             rel="noreferrer"
             className="hover:bg-accent rounded-2xl p-2"
@@ -85,7 +86,7 @@ export default function Footer() {
             <span className="sr-only">Twitter</span>
           </Link>
           <Link
-            href="https://linkedin.com/in/michaelfromyeg"
+            href={SOCIAL_PROFILES.linkedin}
             target="_blank"
             rel="noreferrer"
             className="hover:bg-accent rounded-2xl p-2"
@@ -94,7 +95,7 @@ export default function Footer() {
             <span className="sr-only">LinkedIn</span>
           </Link>
           <Link
-            href="https://facebook.com/michaelfromyeg"
+            href={SOCIAL_PROFILES.facebook}
             target="_blank"
             rel="noreferrer"
             className="hover:bg-accent rounded-2xl p-2"
@@ -103,7 +104,7 @@ export default function Footer() {
             <span className="sr-only">Facebook</span>
           </Link>
           <Link
-            href="https://instagram.com/michaelfromyeg"
+            href={SOCIAL_PROFILES.instagram}
             target="_blank"
             rel="noreferrer"
             className="hover:bg-accent rounded-2xl p-2"
@@ -112,7 +113,7 @@ export default function Footer() {
             <span className="sr-only">Instagram</span>
           </Link>
           <Link
-            href="https://youtube.com/@michaelfromyeg"
+            href={SOCIAL_PROFILES.youtube}
             target="_blank"
             rel="noreferrer"
             className="hover:bg-accent rounded-2xl p-2"
@@ -121,7 +122,7 @@ export default function Footer() {
             <span className="sr-only">YouTube</span>
           </Link>
           <Link
-            href="https://stackoverflow.com/users/10660585/michael-demarco"
+            href={SOCIAL_PROFILES.stackoverflow}
             target="_blank"
             rel="noreferrer"
             className="hover:bg-accent rounded-2xl p-2"

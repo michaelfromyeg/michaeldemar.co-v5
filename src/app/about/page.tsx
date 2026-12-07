@@ -1,6 +1,8 @@
 import { Metadata } from 'next'
 import Image from 'next/image'
 import { Card, CardContent } from '@/components/ui/card'
+import { JsonLd } from '@/components/json-ld'
+import { SITE_URL, person } from '@/lib/profiles'
 
 export const metadata: Metadata = {
   title: 'About | Michael DeMarco',
@@ -11,6 +13,14 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <div className="container mx-auto max-w-4xl px-4 py-8">
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'ProfilePage',
+          url: `${SITE_URL}/about`,
+          mainEntity: person,
+        }}
+      />
       <div className="prose prose-gray dark:prose-invert max-w-none">
         <h1 className="mb-8 text-4xl font-bold">About</h1>
         {/* Main content card with improved spacing */}
