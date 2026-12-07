@@ -14,7 +14,8 @@ npm run build            # next build (prebuild + postbuild run automatically)
 npm run quickbuild       # next build with --ignore-scripts (skips prebuild data fetch)
 
 # Linting and formatting
-npm run lint             # ESLint (next lint)
+npm run lint             # oxlint, then ESLint
+npm run typecheck        # tsc --noEmit
 npm run format           # Prettier (write)
 npm run format:check     # Prettier (check only)
 
@@ -25,11 +26,11 @@ npm run find-subdomains  # Query Cloudflare → src/data/subdomains.json
 
 `prebuild` runs `find-subdomains` then `generate-data`. `postbuild` runs `next-sitemap` (config in `next-sitemap.config.js`). Use `quickbuild` when iterating on the site without re-fetching from Notion/Cloudflare.
 
-There is no test suite.
+There is no test suite. CI (`.github/workflows/ci.yml`) runs lint, typecheck and quickbuild.
 
 ## Architecture
 
-This is a Next.js 15 (App Router, React 19, Turbopack) personal website. Content is sourced from Notion at build time and served as static JSON.
+This is a Next.js 16 (App Router, React 19, Turbopack) personal website. Content is sourced from Notion at build time and served as static JSON.
 
 ### Content Pipeline
 
@@ -51,7 +52,7 @@ The image-processing step is idempotent: existing files in `public/*-files/` are
 - `src/lib/feed.ts` — RSS/Atom feed generation
 - `src/components/ui/` — shadcn/ui components (config in `components.json`)
 - `src/components/mdx/` — MDX rendering components used by `next-mdx-remote`
-- `src/data/` — generated JSON (gitignored except `.gitkeep`)
+- `src/data/` — generated JSON, committed so CI and `quickbuild` work without Notion/Cloudflare secrets. `cv.json`/`resume.json` are hand-edited, not generated.
 - `public/*-files/` — processed images, committed
 - `scripts/` — prebuild scripts (run via `tsx`)
 
