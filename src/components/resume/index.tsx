@@ -84,7 +84,7 @@ export default async function DynamicResume({ cvData, resumeData }: Props) {
       <ResumeSection
         title="Projects"
         icon={Hammer}
-        linkHref="/projects"
+        linkHref="/blog"
         linkText="Read more detailed write-ups about these projects"
       >
         {projects.map((proj) => (
