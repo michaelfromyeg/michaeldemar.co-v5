@@ -33,8 +33,17 @@ const nextConfig: NextConfig = {
         },
       ],
     },
+    {
+      // Raw .md attachments linked from posts; useful to open, not to index
+      source: '/:section(blog|design|travel)-files/:path*.md',
+      headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+    },
   ],
   redirects: async () => [
+    // Old URLs that Search Console still crawls
+    { source: '/projects', destination: '/blog', permanent: true },
+    { source: '/index.html', destination: '/', permanent: true },
+    { source: '/Documents/:path*', destination: '/resume', permanent: true },
     {
       source: '/notions',
       destination: 'https://notions.michaeldemar.co',
