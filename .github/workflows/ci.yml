@@ -18,6 +18,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm test
       # quickbuild skips the Notion/Cloudflare prebuild and reuses the
       # committed src/data/*.json, so no secrets are needed here.
       - run: npm run quickbuild
