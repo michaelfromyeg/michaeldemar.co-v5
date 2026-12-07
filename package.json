@@ -33,7 +33,7 @@
     "geist": "^1.9.2",
     "lucide-react": "^1.88.0",
     "minisearch": "^7.2.0",
-    "motion": "^12.43.0",
+    "motion": "^15.0.1",
     "next": "^16.5.0",
     "next-mdx-remote": "^6.0.0",
     "next-sitemap": "^4.2.3",
