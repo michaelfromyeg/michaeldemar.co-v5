@@ -19,6 +19,11 @@ export const person = {
   url: SITE_URL,
   image: `${SITE_URL}/images/me.webp`,
   jobTitle: 'Software Engineer',
+  worksFor: {
+    '@type': 'Organization',
+    name: 'Rowspace',
+    url: 'https://www.rowspace.ai',
+  },
   alumniOf: {
     '@type': 'CollegeOrUniversity',
     name: 'University of British Columbia',
