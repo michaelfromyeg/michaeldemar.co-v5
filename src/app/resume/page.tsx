@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import DynamicResume from '@/components/resume'
 import type { CvData, ResumeSelection } from '@/components/resume/types'
 import { processResumeData } from '@/lib/utils'
@@ -8,6 +9,11 @@ const { cv: cvData, resume: resumeData } = processResumeData(
   rawCvData,
   rawResumeData
 )
+
+export const metadata: Metadata = {
+  title: 'Resume | Michael DeMarco',
+  description: 'Work experience, projects, and education of Michael DeMarco.',
+}
 
 export default function ResumePage() {
   return (
