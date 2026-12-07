@@ -19,6 +19,26 @@ const defaultOptions: RetryOptions = {
   },
 }
 
+// Notion serves uploaded files as AWS presigned S3 URLs. Their X-Amz-*
+// parameters (signature, temporary session token) are credentials, so they
+// must never reach logs (Vercel build logs are visible to the whole team) or
+// generated data. Other query parameters are kept: they're often needed for
+// the URL to work (e.g. Unsplash sizing).
+export function redactUrl(url: string): string {
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return url
+  }
+  const signingParams = [...parsed.searchParams.keys()].filter((key) =>
+    key.toLowerCase().startsWith('x-amz-')
+  )
+  if (signingParams.length === 0) return url
+  for (const key of signingParams) parsed.searchParams.delete(key)
+  return parsed.toString()
+}
+
 export class FetchError extends Error {
   constructor(
     message: string,
@@ -80,7 +100,7 @@ export async function fetchWithRetry(
       )
 
       console.warn(
-        `Fetch attempt ${attempt} failed for ${url}. Retrying in ${delay}ms...`,
+        `Fetch attempt ${attempt} failed for ${redactUrl(url)}. Retrying in ${delay}ms...`,
         lastError.message
       )
 
@@ -89,7 +109,7 @@ export async function fetchWithRetry(
   }
 
   throw new FetchError(
-    `Failed to fetch ${url} after ${opts.maxRetries} attempts`,
+    `Failed to fetch ${redactUrl(url)} after ${opts.maxRetries} attempts`,
     undefined,
     opts.maxRetries,
     lastError

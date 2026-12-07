@@ -4,7 +4,7 @@ import { NotionToMarkdown } from 'notion-to-md'
 import fs from 'fs/promises'
 import path from 'path'
 import sharp from 'sharp'
-import { fetchBuffer } from './fetch'
+import { fetchBuffer, redactUrl } from './fetch'
 
 // Validate environment variables
 const requiredEnvVars = {
@@ -223,10 +223,12 @@ export async function processFile(
     return publicPath
   } catch (error) {
     console.error(
-      `Failed to process file ${fileUrl}:`,
+      `Failed to process file ${redactUrl(fileUrl)}:`,
       error instanceof Error ? error.message : error
     )
-    return fileUrl // Fallback to original URL if processing fails
+    // Fall back to the remote URL. A Notion-hosted file's link would expire
+    // within the hour anyway, so drop its signature rather than publish it.
+    return redactUrl(fileUrl)
   }
 }
 
