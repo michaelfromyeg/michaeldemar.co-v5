@@ -5,6 +5,8 @@ import Footer from '@/components/layout/footer'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { Analytics } from '@vercel/analytics/react'
 import { Toaster } from '@/components/ui/sonner'
+import { JsonLd } from '@/components/json-ld'
+import { SITE_URL, person } from '@/lib/profiles'
 
 import './globals.css'
 
@@ -43,7 +45,7 @@ export const viewport = {
 export const metadata: Metadata = {
   title: 'Michael DeMarco',
   description: 'Software engineer, teacher, and perpetual learner.',
-  metadataBase: new URL('https://michaeldemar.co'),
+  metadataBase: new URL(SITE_URL),
   alternates: {
     // './' resolves to each page's own path; '/' would mark every page a duplicate of home
     canonical: './',
@@ -63,6 +65,21 @@ export default function RootLayout({
           type="application/rss+xml"
           title="Michael DeMarco's Blog RSS Feed"
           href="/feed.xml"
+        />
+        <JsonLd
+          data={{
+            '@context': 'https://schema.org',
+            '@graph': [
+              person,
+              {
+                '@type': 'WebSite',
+                '@id': `${SITE_URL}/#website`,
+                name: 'Michael DeMarco',
+                url: SITE_URL,
+                publisher: { '@id': person['@id'] },
+              },
+            ],
+          }}
         />
       </head>
       <body
