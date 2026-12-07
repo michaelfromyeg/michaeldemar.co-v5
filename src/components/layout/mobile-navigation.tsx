@@ -2,7 +2,12 @@
 
 import { Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
@@ -118,8 +123,10 @@ export function MobileNav({ navigation }: MobileNavProps) {
       </SheetTrigger>
       <SheetContent
         side="right"
+        aria-describedby={undefined}
         className="bg-background/80 w-full max-w-[300px] p-6 backdrop-blur-xs sm:max-w-[400px]"
       >
+        <SheetTitle className="sr-only">Navigation</SheetTitle>
         <nav className="mt-8 flex flex-col gap-2">
           <AnimatePresence>
             {isOpen &&
