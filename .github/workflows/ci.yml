@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+  # Every PR, not only ones targeting main, so stacked PRs get checked too.
   pull_request:
-    branches: [main]
 
 jobs:
   verify:
