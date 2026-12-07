@@ -2,6 +2,9 @@
   "name": "michaeldemar.co-v5",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "next dev --turbopack",
     "find-subdomains": "tsx scripts/find-subdomains.ts",
@@ -54,7 +57,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/typography": "^0.5.20",
-    "@types/node": "^22.20.7",
+    "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "oxlint": "^1.96.0",
