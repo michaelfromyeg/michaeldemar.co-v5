@@ -3,6 +3,7 @@ import { generateBlogData } from '../src/lib/notion/blog'
 import { generateDesignData } from '../src/lib/notion/design'
 import { generateTravelData } from '../src/lib/notion/travel'
 import { buildSearchIndex } from './search-index'
+import { notionPageId, rewriteContentLinks } from './content-links'
 import fs from 'fs/promises'
 import path from 'path'
 
@@ -16,6 +17,27 @@ async function main() {
       generateDesignData(),
       generateTravelData(),
     ])
+
+    // Cross-page Notion links can only be resolved once every database is fetched
+    const sections = [
+      { base: '/blog', items: blogData.posts },
+      { base: '/design', items: designData.projects },
+      { base: '/travel', items: travelData.itineraries },
+    ]
+    const sitePathByPageId = new Map(
+      sections.flatMap(({ base, items }) =>
+        items.map(
+          (item) => [notionPageId(item.id), `${base}/${item.slug}`] as const
+        )
+      )
+    )
+    for (const { items } of sections) {
+      for (const item of items) {
+        if (item.content) {
+          item.content = rewriteContentLinks(item.content, sitePathByPageId)
+        }
+      }
+    }
 
     // Ensure the data directory exists
     const dataDir = path.join(process.cwd(), 'src/data')
