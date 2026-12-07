@@ -63,7 +63,7 @@ export default function Home() {
             </p>
             <p className="mb-2">
               If you&apos;re interested in the play side, I recommend checking
-              out the search function (via <code>CTRL + \</code> or the
+              out the search function (via <code>Ctrl + K</code> or the
               magnifying glass) or{' '}
               <Link href="/sitemap" className="text-primary hover:underline">
                 sitemap
@@ -93,7 +93,7 @@ export default function Home() {
           <div className="md:order-2">
             <div className="relative mx-auto aspect-square w-48 overflow-hidden rounded-lg md:w-full md:max-w-sm">
               <Image
-                src="/images/me.jpg"
+                src="/images/me.webp"
                 alt="Michael DeMarco"
                 fill
                 className="object-cover"

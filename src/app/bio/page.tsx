@@ -1,5 +1,11 @@
 import React from 'react'
+import type { Metadata } from 'next'
 import Image from 'next/image'
+
+export const metadata: Metadata = {
+  title: 'Bio | Michael DeMarco',
+  description: 'A short bio of Michael DeMarco.',
+}
 
 const BioPage = () => {
   return (
@@ -8,7 +14,7 @@ const BioPage = () => {
         <div className="flex flex-col items-start gap-8 md:flex-row">
           <div className="relative h-48 w-48 shrink-0 overflow-hidden rounded-lg">
             <Image
-              src="/images/me.jpg"
+              src="/images/me.webp"
               alt="Michael DeMarco"
               className="h-full w-full object-cover"
             />
