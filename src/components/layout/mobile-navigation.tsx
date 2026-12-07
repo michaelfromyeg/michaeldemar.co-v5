@@ -124,7 +124,7 @@ export function MobileNav({ navigation }: MobileNavProps) {
       <SheetContent
         side="right"
         aria-describedby={undefined}
-        className="bg-background/80 w-full max-w-[300px] p-6 backdrop-blur-xs sm:max-w-[400px]"
+        className="w-full max-w-[300px] p-6 sm:max-w-[400px]"
       >
         <SheetTitle className="sr-only">Navigation</SheetTitle>
         <nav className="mt-8 flex flex-col gap-2">
