@@ -26,8 +26,6 @@ Disallow: /
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /_next/
-Disallow: /static/
 
 # Sitemap
 Sitemap: https://michaeldemar.co/sitemap.xml

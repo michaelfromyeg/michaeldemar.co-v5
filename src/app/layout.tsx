@@ -45,7 +45,8 @@ export const metadata: Metadata = {
   description: 'Software engineer, teacher, and perpetual learner.',
   metadataBase: new URL('https://michaeldemar.co'),
   alternates: {
-    canonical: '/',
+    // './' resolves to each page's own path; '/' would mark every page a duplicate of home
+    canonical: './',
   },
 }
 
