@@ -66,6 +66,12 @@ export default function RootLayout({
           title="Michael DeMarco's Blog RSS Feed"
           href="/feed.xml"
         />
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="Everything Michael DeMarco publishes (RSS)"
+          href="/feed/all.xml"
+        />
         <JsonLd
           data={{
             '@context': 'https://schema.org',

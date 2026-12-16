@@ -1,74 +1,218 @@
 import { Feed } from 'feed'
-import { Post } from '@/types/blog'
-import blogData from '@/data/blog.json'
 import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkHtml from 'remark-html'
 import remarkGfm from 'remark-gfm'
 
-async function markdownToHtml(markdown: string) {
-  const result = await unified()
+export const SITE_URL = 'https://michaeldemar.co'
+export const BLOG_FEED_PATH = '/feed.xml'
+export const EVERYTHING_FEED_PATH = '/feed/all.xml'
+
+const author = {
+  name: 'Michael DeMarco',
+  email: 'michaelfromyeg@gmail.com',
+  link: SITE_URL,
+}
+
+// One published thing, whatever it is and wherever it lives. Every source
+// (blog, design, travel, and later off-site ones) is mapped to this, so the
+// feeds only ever deal with one shape.
+export interface FeedEntry {
+  // Shown as the item's category, so readers can filter a mixed feed.
+  source: string
+  // Canonical link, absolute.
+  url: string
+  title: string
+  description: string
+  // Body in Markdown; site-relative links and images are allowed.
+  markdown: string
+  date: Date
+  // Site-relative or absolute.
+  image?: string
+}
+
+interface BlogPostInput {
+  slug: string
+  title: string
+  description: string
+  status: string
+  publishedDate: string
+  content: string
+  coverImage?: string | null
+}
+
+interface DesignProjectInput {
+  slug: string
+  title: string
+  description: string
+  publishedDate: string | null
+  content?: string
+  coverImage?: string | null
+  images: Array<{ url: string; alt?: string; caption?: string }>
+}
+
+interface TravelItineraryInput {
+  slug: string
+  title: string
+  description: string
+  endDate: string
+  content?: string
+  coverImage?: string | null
+}
+
+export function blogEntries(posts: BlogPostInput[]): FeedEntry[] {
+  return posts
+    .filter((post) => post.status === 'Published')
+    .map((post) => ({
+      source: 'Blog',
+      url: `${SITE_URL}/blog/${post.slug}`,
+      title: post.title,
+      description: post.description,
+      markdown: post.content,
+      date: new Date(post.publishedDate),
+      image: post.coverImage ?? undefined,
+    }))
+}
+
+export function designEntries(projects: DesignProjectInput[]): FeedEntry[] {
+  return projects.flatMap((project) => {
+    if (!project.publishedDate) return []
+    const gallery = project.images
+      .map((image) => `![${image.caption ?? image.alt ?? ''}](${image.url})`)
+      .join('\n\n')
+    return {
+      source: 'Design',
+      url: `${SITE_URL}/design/${project.slug}`,
+      title: project.title,
+      description: project.description,
+      markdown: [project.content ?? '', gallery].filter(Boolean).join('\n\n'),
+      date: new Date(project.publishedDate),
+      image: project.coverImage ?? undefined,
+    }
+  })
+}
+
+// Itineraries have no publish date in Notion; the day the trip ended is the
+// closest thing to when it became something to share.
+export function travelEntries(
+  itineraries: TravelItineraryInput[]
+): FeedEntry[] {
+  return itineraries.map((itinerary) => ({
+    source: 'Travel',
+    url: `${SITE_URL}/travel/${itinerary.slug}`,
+    title: itinerary.title,
+    description: itinerary.description,
+    markdown: itinerary.content ?? '',
+    date: new Date(itinerary.endDate),
+    image: itinerary.coverImage ?? undefined,
+  }))
+}
+
+function absoluteUrl(url: string): string {
+  return new URL(url, SITE_URL).toString()
+}
+
+const imageTypes: Record<string, string> = {
+  webp: 'image/webp',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+}
+
+function imageType(url: string): string | undefined {
+  const extension = new URL(url).pathname.split('.').pop()?.toLowerCase()
+  return extension ? imageTypes[extension] : undefined
+}
+
+// Feed readers render items away from the site, so site-relative links and
+// images in the body have to be made absolute.
+async function markdownToFeedHtml(markdown: string): Promise<string> {
+  const html = await unified()
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkHtml)
     .process(markdown)
-  return result.toString()
+  return html
+    .toString()
+    .replace(/\b(src|href)="\/(?!\/)/g, (_match, attribute) => {
+      return `${attribute}="${SITE_URL}/`
+    })
 }
 
-export async function generateRssFeed() {
-  const siteURL = 'https://michaeldemar.co'
-  const author = {
-    name: 'Michael DeMarco',
-    email: 'michaelfromyeg@gmail.com',
-    link: siteURL,
-  }
+interface FeedOptions {
+  title: string
+  description: string
+  // Path the feed is served from, e.g. /feed.xml
+  path: string
+  entries: FeedEntry[]
+}
 
+export async function buildFeed(options: FeedOptions): Promise<Feed> {
   const feed = new Feed({
-    title: "Michael DeMarco's Blog",
-    description: 'Thoughts on software engineering, technology, and life',
-    id: siteURL,
-    link: siteURL,
+    title: options.title,
+    description: options.description,
+    id: SITE_URL,
+    link: SITE_URL,
     language: 'en',
-    image: `${siteURL}/og-image.png`,
-    favicon: `${siteURL}/favicon.ico`,
+    image: `${SITE_URL}/og-image.png`,
+    favicon: `${SITE_URL}/favicon.ico`,
     copyright: `All rights reserved ${new Date().getFullYear()}, Michael DeMarco`,
     generator: 'Feed for Node.js',
     feedLinks: {
-      rss2: `${siteURL}/feed.xml`,
+      rss2: `${SITE_URL}${options.path}`,
     },
     author,
   })
 
-  const posts = blogData.posts as Post[]
-
-  // Process all posts in parallel
-  await Promise.all(
-    posts
-      .filter((post) => post.status === 'Published')
-      .sort(
-        (a, b) =>
-          new Date(b.publishedDate).getTime() -
-          new Date(a.publishedDate).getTime()
-      )
-      .map(async (post) => {
-        const url = `${siteURL}/blog/${post.slug}`
-        feed.addItem({
-          title: post.title,
-          id: url,
-          link: url,
-          description: post.description,
-          content: await markdownToHtml(post.content),
-          author: [author],
-          date: new Date(post.publishedDate),
-          image: post.coverImage
-            ? {
-                url: `${siteURL}${post.coverImage}`,
-                type: 'image/webp',
-              }
-            : undefined,
-        })
-      })
+  const newestFirst = [...options.entries].sort(
+    (a, b) => b.date.getTime() - a.date.getTime()
+  )
+  const bodies = await Promise.all(
+    newestFirst.map((entry) => markdownToFeedHtml(entry.markdown))
   )
 
+  newestFirst.forEach((entry, index) => {
+    const image = entry.image ? absoluteUrl(entry.image) : undefined
+    feed.addItem({
+      title: entry.title,
+      id: entry.url,
+      link: entry.url,
+      description: entry.description,
+      content: bodies[index],
+      author: [author],
+      date: entry.date,
+      category: [{ name: entry.source }],
+      image: image ? { url: image, type: imageType(image) } : undefined,
+    })
+  })
+
   return feed
+}
+
+export function buildBlogFeed(posts: BlogPostInput[]): Promise<Feed> {
+  return buildFeed({
+    title: "Michael DeMarco's Blog",
+    description: 'Thoughts on software engineering, technology, and life',
+    path: BLOG_FEED_PATH,
+    entries: blogEntries(posts),
+  })
+}
+
+export function buildEverythingFeed(content: {
+  posts: BlogPostInput[]
+  projects: DesignProjectInput[]
+  itineraries: TravelItineraryInput[]
+}): Promise<Feed> {
+  return buildFeed({
+    title: 'Michael DeMarco: Everything',
+    description:
+      'Everything Michael DeMarco publishes: blog posts, design projects and travel itineraries',
+    path: EVERYTHING_FEED_PATH,
+    entries: [
+      ...blogEntries(content.posts),
+      ...designEntries(content.projects),
+      ...travelEntries(content.itineraries),
+    ],
+  })
 }
