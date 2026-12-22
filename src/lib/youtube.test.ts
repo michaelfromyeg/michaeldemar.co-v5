@@ -145,6 +145,20 @@ test('YouTube answering 503 on every attempt is reported as unavailable', async 
   })
 })
 
+test('a 429 rate limit on every attempt is reported as unavailable', async () => {
+  const youtube = await serve(429, '')
+  const warn = mock.method(console, 'warn', () => {})
+
+  const result = await fetchYouTubeVideos(youtube.url, fastRetry).finally(
+    () => {
+      warn.mock.restore()
+      youtube.close()
+    }
+  )
+
+  assert.equal(result.status, 'unavailable')
+})
+
 test('a 404, as a wrong channel ID gives, fails instead of being reported as unavailable', async () => {
   const youtube = await serve(404, '')
   const warn = mock.method(console, 'warn', () => {})

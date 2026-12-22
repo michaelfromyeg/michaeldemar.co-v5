@@ -66,10 +66,10 @@ export type YouTubeFetchResult =
   | { status: 'ok'; videos: YouTubeVideo[] }
   | { status: 'unavailable'; reason: string }
 
-// "unavailable" means YouTube could not be reached or answered with a server
-// error after retrying: a passing condition the caller can ride out. Anything
-// that will not fix itself (a 4xx such as a wrong channel ID, or a response
-// that no longer parses) throws instead.
+// "unavailable" means YouTube could not be reached, or its last answer after
+// retrying was a server error, a timeout or a rate limit: a passing condition
+// the caller can ride out. Anything that will not fix itself (another 4xx such
+// as a wrong channel ID, or a response that no longer parses) throws instead.
 export async function fetchYouTubeVideos(
   feedUrl: string = YOUTUBE_FEED_URL,
   retry?: Parameters<typeof fetchWithRetry>[1]
@@ -83,7 +83,9 @@ export async function fetchYouTubeVideos(
       error.cause instanceof FetchError
         ? error.cause.response?.status
         : undefined
-    if (status !== undefined && status < 500) throw error
+    const passing =
+      status === undefined || status >= 500 || status === 408 || status === 429
+    if (!passing) throw error
     return { status: 'unavailable', reason: error.message }
   }
   return { status: 'ok', videos: parseYouTubeFeed(await response.text()) }
