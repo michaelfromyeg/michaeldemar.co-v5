@@ -14,6 +14,7 @@ module.exports = {
     '/icon.png',
     '/apple-icon.png',
     '/feed.xml',
+    '/feed/*',
   ],
   // /blog and /design read ?page= so they render dynamically, and next-sitemap
   // only discovers static routes from the build manifest.

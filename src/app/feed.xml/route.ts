@@ -1,9 +1,9 @@
-import { generateRssFeed } from '@/lib/feed'
-import { NextResponse } from 'next/server'
+import { buildBlogFeed } from '@/lib/feed'
+import blogData from '@/data/blog.json'
 
 export async function GET() {
-  const feed = await generateRssFeed()
-  return new NextResponse(feed.rss2(), {
+  const feed = await buildBlogFeed(blogData.posts)
+  return new Response(feed.rss2(), {
     headers: {
       'Content-Type': 'application/xml',
     },

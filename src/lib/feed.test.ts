@@ -1,0 +1,238 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { XMLParser } from 'fast-xml-parser'
+import { buildBlogFeed, buildEverythingFeed } from './feed'
+
+interface RssItem {
+  title: string
+  link: string
+  pubDate: string
+  category: string
+  'content:encoded': string
+  enclosure?: { '@_url': string; '@_type': string }
+}
+
+// Parses the RSS a reader would receive, so tests assert on the real output.
+function rssItems(xml: string): RssItem[] {
+  const parser = new XMLParser({
+    ignoreAttributes: false,
+    isArray: (name) => name === 'item',
+  })
+  return parser.parse(xml).rss.channel.item ?? []
+}
+
+function aPost(overrides: Partial<Parameters<typeof buildBlogFeed>[0][0]>) {
+  return {
+    slug: 'a-post',
+    title: 'A post',
+    description: 'About a post',
+    status: 'Published',
+    publishedDate: '2026-01-01T12:00:00.000Z',
+    content: 'Post body',
+    ...overrides,
+  }
+}
+
+function aProject(
+  overrides: Partial<Parameters<typeof buildEverythingFeed>[0]['projects'][0]>
+) {
+  return {
+    slug: 'a-project',
+    title: 'A project',
+    description: 'About a project',
+    publishedDate: '2026-01-01',
+    content: 'Project body',
+    images: [],
+    ...overrides,
+  }
+}
+
+function anItinerary(
+  overrides: Partial<
+    Parameters<typeof buildEverythingFeed>[0]['itineraries'][0]
+  >
+) {
+  return {
+    slug: 'a-trip',
+    title: 'A trip',
+    description: 'About a trip',
+    endDate: '2026-01-01',
+    content: 'Trip body',
+    ...overrides,
+  }
+}
+
+test('the blog feed links each post to its page on the site', async () => {
+  const feed = await buildBlogFeed([aPost({ slug: 'stoop-coffee' })])
+
+  assert.equal(
+    rssItems(feed.rss2())[0].link,
+    'https://michaeldemar.co/blog/stoop-coffee'
+  )
+})
+
+test('the blog feed leaves out drafts', async () => {
+  const feed = await buildBlogFeed([
+    aPost({ title: 'Finished', status: 'Published' }),
+    aPost({ title: 'Unfinished', status: 'Draft' }),
+  ])
+
+  assert.deepEqual(
+    rssItems(feed.rss2()).map((item) => item.title),
+    ['Finished']
+  )
+})
+
+test('the blog feed lists the newest post first', async () => {
+  const feed = await buildBlogFeed([
+    aPost({ title: 'Older', publishedDate: '2025-03-01T00:00:00.000Z' }),
+    aPost({ title: 'Newest', publishedDate: '2026-03-01T00:00:00.000Z' }),
+    aPost({ title: 'Oldest', publishedDate: '2024-03-01T00:00:00.000Z' }),
+  ])
+
+  assert.deepEqual(
+    rssItems(feed.rss2()).map((item) => item.title),
+    ['Newest', 'Older', 'Oldest']
+  )
+})
+
+test('site-relative images in a post body become absolute URLs', async () => {
+  const feed = await buildBlogFeed([
+    aPost({ content: '![A stoop](/blog-files/stoop-coffee/stoop.webp)' }),
+  ])
+
+  assert.equal(
+    rssItems(feed.rss2())[0]['content:encoded'].trim(),
+    '<p><img src="https://michaeldemar.co/blog-files/stoop-coffee/stoop.webp" alt="A stoop"></p>'
+  )
+})
+
+test('site-relative links in a post body become absolute URLs', async () => {
+  const feed = await buildBlogFeed([
+    aPost({ content: '[My trip](/travel/a-trip)' }),
+  ])
+
+  assert.equal(
+    rssItems(feed.rss2())[0]['content:encoded'].trim(),
+    '<p><a href="https://michaeldemar.co/travel/a-trip">My trip</a></p>'
+  )
+})
+
+test('links to other sites in a post body are left alone', async () => {
+  const feed = await buildBlogFeed([
+    aPost({ content: '[Elsewhere](https://example.com/page)' }),
+  ])
+
+  assert.equal(
+    rssItems(feed.rss2())[0]['content:encoded'].trim(),
+    '<p><a href="https://example.com/page">Elsewhere</a></p>'
+  )
+})
+
+test('a cover image is attached as an absolute enclosure with its media type', async () => {
+  const feed = await buildBlogFeed([
+    aPost({ coverImage: '/blog-files/a-post/cover.png' }),
+  ])
+
+  assert.deepEqual(rssItems(feed.rss2())[0].enclosure, {
+    '@_url': 'https://michaeldemar.co/blog-files/a-post/cover.png',
+    '@_type': 'image/png',
+    '@_length': '0',
+  })
+})
+
+test('the everything feed merges every source by date, newest first', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [aPost({ title: 'Post', publishedDate: '2026-02-01T00:00:00Z' })],
+    projects: [aProject({ title: 'Project', publishedDate: '2026-03-01' })],
+    itineraries: [anItinerary({ title: 'Trip', endDate: '2026-01-01' })],
+  })
+
+  assert.deepEqual(
+    rssItems(feed.rss2()).map((item) => item.title),
+    ['Project', 'Post', 'Trip']
+  )
+})
+
+test('the everything feed labels each item with the source it came from', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [aPost({ publishedDate: '2026-03-01T00:00:00Z' })],
+    projects: [aProject({ publishedDate: '2026-02-01' })],
+    itineraries: [anItinerary({ endDate: '2026-01-01' })],
+  })
+
+  assert.deepEqual(
+    rssItems(feed.rss2()).map((item) => item.category),
+    ['Blog', 'Design', 'Travel']
+  )
+})
+
+test('a design project links to its page on the site', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [aProject({ slug: 'hockey-poster' })],
+    itineraries: [],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0].link,
+    'https://michaeldemar.co/design/hockey-poster'
+  )
+})
+
+test('a design project body ends with its gallery images', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [
+      aProject({
+        content: 'A poster.',
+        images: [
+          { url: '/design-files/hockey-poster/000.webp', alt: 'The poster' },
+        ],
+      }),
+    ],
+    itineraries: [],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0]['content:encoded'].trim(),
+    '<p>A poster.</p>\n' +
+      '<p><img src="https://michaeldemar.co/design-files/hockey-poster/000.webp" alt="The poster"></p>'
+  )
+})
+
+test('a design project without a publish date is left out', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [aProject({ publishedDate: null })],
+    itineraries: [],
+  })
+
+  assert.deepEqual(rssItems(feed.rss2()), [])
+})
+
+test('a travel itinerary links to its page on the site', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [anItinerary({ slug: 'beautiful-british-columbia' })],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0].link,
+    'https://michaeldemar.co/travel/beautiful-british-columbia'
+  )
+})
+
+test('a travel itinerary is dated the day the trip ended', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [anItinerary({ endDate: '2024-09-03' })],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0].pubDate,
+    'Tue, 03 Sep 2024 00:00:00 GMT'
+  )
+})
