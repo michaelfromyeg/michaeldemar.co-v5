@@ -5,6 +5,7 @@ import { buildBlogFeed, buildEverythingFeed } from './feed'
 
 interface RssItem {
   title: string
+  description: string
   link: string
   pubDate: string
   category: string
@@ -58,6 +59,19 @@ function anItinerary(
     description: 'About a trip',
     endDate: '2026-01-01',
     content: 'Trip body',
+    ...overrides,
+  }
+}
+
+function aVideo(
+  overrides: Partial<Parameters<typeof buildEverythingFeed>[0]['videos'][0]>
+) {
+  return {
+    url: 'https://www.youtube.com/watch?v=abc',
+    title: 'A video',
+    description: 'About a video',
+    publishedDate: '2026-01-01T00:00:00+00:00',
+    thumbnail: 'https://i4.ytimg.com/vi/abc/hqdefault.jpg',
     ...overrides,
   }
 }
@@ -146,6 +160,7 @@ test('the everything feed merges every source by date, newest first', async () =
     posts: [aPost({ title: 'Post', publishedDate: '2026-02-01T00:00:00Z' })],
     projects: [aProject({ title: 'Project', publishedDate: '2026-03-01' })],
     itineraries: [anItinerary({ title: 'Trip', endDate: '2026-01-01' })],
+    videos: [],
   })
 
   assert.deepEqual(
@@ -159,6 +174,7 @@ test('the everything feed labels each item with the source it came from', async 
     posts: [aPost({ publishedDate: '2026-03-01T00:00:00Z' })],
     projects: [aProject({ publishedDate: '2026-02-01' })],
     itineraries: [anItinerary({ endDate: '2026-01-01' })],
+    videos: [],
   })
 
   assert.deepEqual(
@@ -172,6 +188,7 @@ test('a design project links to its page on the site', async () => {
     posts: [],
     projects: [aProject({ slug: 'hockey-poster' })],
     itineraries: [],
+    videos: [],
   })
 
   assert.equal(
@@ -192,6 +209,7 @@ test('a design project body ends with its gallery images', async () => {
       }),
     ],
     itineraries: [],
+    videos: [],
   })
 
   assert.equal(
@@ -211,6 +229,7 @@ test('a gallery image whose file name has spaces and parentheses still renders',
       }),
     ],
     itineraries: [],
+    videos: [],
   })
 
   assert.equal(
@@ -231,6 +250,7 @@ test('a gallery caption containing brackets is used whole as the alt text', asyn
       }),
     ],
     itineraries: [],
+    videos: [],
   })
 
   assert.equal(
@@ -244,6 +264,7 @@ test('an itinerary with no end date stops the build and names the itinerary', as
     posts: [],
     projects: [],
     itineraries: [anItinerary({ slug: 'undated-trip', endDate: '' })],
+    videos: [],
   })
 
   await assert.rejects(building, {
@@ -257,9 +278,93 @@ test('a design project without a publish date is left out', async () => {
     posts: [],
     projects: [aProject({ publishedDate: null })],
     itineraries: [],
+    videos: [],
   })
 
   assert.deepEqual(rssItems(feed.rss2()), [])
+})
+
+test('a video links to YouTube', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [aVideo({ url: 'https://www.youtube.com/watch?v=34286WKuvbk' })],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0].link,
+    'https://www.youtube.com/watch?v=34286WKuvbk'
+  )
+})
+
+test('a video body is its linked thumbnail above its description, line breaks kept', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [
+      aVideo({
+        url: 'https://www.youtube.com/watch?v=34286WKuvbk',
+        thumbnail: 'https://i4.ytimg.com/vi/34286WKuvbk/hqdefault.jpg',
+        description: 'Graduation speech\nMay 27, 2025',
+      }),
+    ],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0]['content:encoded'].trim(),
+    '<p><a href="https://www.youtube.com/watch?v=34286WKuvbk"><img src="https://i4.ytimg.com/vi/34286WKuvbk/hqdefault.jpg" alt=""></a></p>\n' +
+      '<p>Graduation speech<br>\nMay 27, 2025</p>'
+  )
+})
+
+test('Markdown-looking characters in a video description are shown as typed', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [
+      aVideo({
+        url: 'https://www.youtube.com/watch?v=abc',
+        thumbnail: 'https://i4.ytimg.com/vi/abc/hqdefault.jpg',
+        description: '- Intro to snake_case_names\n# *Not* a <b>heading</b>',
+      }),
+    ],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0]['content:encoded'].trim(),
+    '<p><a href="https://www.youtube.com/watch?v=abc"><img src="https://i4.ytimg.com/vi/abc/hqdefault.jpg" alt=""></a></p>\n' +
+      '<p>- Intro to snake_case_names<br>\n# *Not* a &#x3C;b>heading&#x3C;/b></p>'
+  )
+})
+
+test('a video with no description is summarized by its title', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [aVideo({ title: 'Demo day', description: '' })],
+  })
+
+  assert.equal(rssItems(feed.rss2())[0].description, 'Demo day')
+})
+
+test('a video is dated when it was published and sorts among site content', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [aPost({ title: 'Post', publishedDate: '2026-03-01T00:00:00Z' })],
+    projects: [],
+    itineraries: [anItinerary({ title: 'Trip', endDate: '2026-01-01' })],
+    videos: [
+      aVideo({ title: 'Video', publishedDate: '2026-02-01T00:00:00+00:00' }),
+    ],
+  })
+
+  assert.deepEqual(
+    rssItems(feed.rss2()).map((item) => item.title),
+    ['Post', 'Video', 'Trip']
+  )
 })
 
 test('a travel itinerary links to its page on the site', async () => {
@@ -267,6 +372,7 @@ test('a travel itinerary links to its page on the site', async () => {
     posts: [],
     projects: [],
     itineraries: [anItinerary({ slug: 'beautiful-british-columbia' })],
+    videos: [],
   })
 
   assert.equal(
@@ -280,6 +386,7 @@ test('a travel itinerary is dated the day the trip ended', async () => {
     posts: [],
     projects: [],
     itineraries: [anItinerary({ endDate: '2024-09-03' })],
+    videos: [],
   })
 
   assert.equal(
