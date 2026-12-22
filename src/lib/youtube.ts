@@ -1,0 +1,57 @@
+import { XMLParser } from 'fast-xml-parser'
+import { fetchWithRetry } from './notion/fetch'
+
+// youtube.com/@michaelfromyeg. YouTube's feed endpoint only takes the
+// channel ID, not the handle.
+const CHANNEL_ID = 'UCohoNm6NqDAetXX6MiaV_RQ'
+export const YOUTUBE_FEED_URL = `https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`
+
+export interface YouTubeVideo {
+  id: string
+  url: string
+  title: string
+  description: string
+  publishedDate: string
+  thumbnail: string
+}
+
+interface AtomEntry {
+  'yt:videoId': string
+  title: string
+  published: string
+  'media:group': {
+    'media:description'?: string
+    'media:thumbnail': { '@_url': string }
+  }
+}
+
+// Parses a channel's Atom feed, which lists its 15 most recent videos.
+export function parseYouTubeFeed(xml: string): YouTubeVideo[] {
+  const parser = new XMLParser({
+    ignoreAttributes: false,
+    isArray: (name) => name === 'entry',
+    // Titles like "2024" must stay strings.
+    parseTagValue: false,
+  })
+  const feed = parser.parse(xml).feed
+  // YouTube answers errors with an HTML page, so a 200 is not proof of a feed.
+  if (!feed) throw new Error('YouTube response is not an Atom feed')
+
+  const entries: AtomEntry[] = feed.entry ?? []
+  return entries.map((entry) => ({
+    id: entry['yt:videoId'],
+    url: `https://www.youtube.com/watch?v=${entry['yt:videoId']}`,
+    title: entry.title,
+    description: entry['media:group']['media:description'] ?? '',
+    publishedDate: entry.published,
+    thumbnail: entry['media:group']['media:thumbnail']['@_url'],
+  }))
+}
+
+export async function fetchYouTubeVideos(
+  feedUrl: string = YOUTUBE_FEED_URL,
+  retry?: Parameters<typeof fetchWithRetry>[1]
+): Promise<YouTubeVideo[]> {
+  const response = await fetchWithRetry(feedUrl, retry)
+  return parseYouTubeFeed(await response.text())
+}

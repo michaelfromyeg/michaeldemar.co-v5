@@ -15,7 +15,7 @@ const author = {
 }
 
 // One published thing, whatever it is and wherever it lives. Every source
-// (blog, design, travel, and later off-site ones) is mapped to this, so the
+// (blog, design, travel, YouTube, and later other off-site ones) is mapped to this, so the
 // feeds only ever deal with one shape.
 export interface FeedEntry {
   // Shown as the item's category, so readers can filter a mixed feed.
@@ -58,6 +58,14 @@ interface TravelItineraryInput {
   endDate: string
   content?: string
   coverImage?: string | null
+}
+
+interface YouTubeVideoInput {
+  url: string
+  title: string
+  description: string
+  publishedDate: string
+  thumbnail: string
 }
 
 export function blogEntries(posts: BlogPostInput[]): FeedEntry[] {
@@ -113,6 +121,25 @@ export function travelEntries(
     markdown: itinerary.content ?? '',
     date: new Date(itinerary.endDate),
     image: itinerary.coverImage ?? undefined,
+  }))
+}
+
+// A video's body is its thumbnail, linked to the video, above its description.
+// YouTube descriptions are plain text, so each line break is kept as one.
+export function youtubeEntries(videos: YouTubeVideoInput[]): FeedEntry[] {
+  return videos.map((video) => ({
+    source: 'YouTube',
+    url: video.url,
+    title: video.title,
+    description: video.description.split('\n')[0],
+    markdown: [
+      `[![](${video.thumbnail})](${video.url})`,
+      video.description.split('\n').join('  \n'),
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    date: new Date(video.publishedDate),
+    image: video.thumbnail,
   }))
 }
 
@@ -222,16 +249,18 @@ export function buildEverythingFeed(content: {
   posts: BlogPostInput[]
   projects: DesignProjectInput[]
   itineraries: TravelItineraryInput[]
+  videos: YouTubeVideoInput[]
 }): Promise<Feed> {
   return buildFeed({
     title: 'Michael DeMarco: Everything',
     description:
-      'Everything Michael DeMarco publishes: blog posts, design projects and travel itineraries',
+      'Everything Michael DeMarco publishes: blog posts, design projects, travel itineraries and videos',
     path: EVERYTHING_FEED_PATH,
     entries: [
       ...blogEntries(content.posts),
       ...designEntries(content.projects),
       ...travelEntries(content.itineraries),
+      ...youtubeEntries(content.videos),
     ],
   })
 }

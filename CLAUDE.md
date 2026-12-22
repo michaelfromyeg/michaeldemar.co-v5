@@ -23,9 +23,10 @@ npm run format:check     # Prettier (check only)
 # Data generation (invoked by prebuild, can be run manually)
 npm run generate-data    # Fetch content from Notion → src/data/*.json
 npm run find-subdomains  # Query Cloudflare → src/data/subdomains.json
+npm run fetch-youtube    # Fetch the channel's RSS feed → src/data/youtube.json (no secrets needed)
 ```
 
-`prebuild` runs `find-subdomains` then `generate-data`. `postbuild` runs `next-sitemap` (config in `next-sitemap.config.js`). Use `quickbuild` when iterating on the site without re-fetching from Notion/Cloudflare.
+`prebuild` runs `find-subdomains`, `generate-data`, then `fetch-youtube`. `postbuild` runs `next-sitemap` (config in `next-sitemap.config.js`). Use `quickbuild` when iterating on the site without re-fetching from Notion/Cloudflare.
 
 Unit tests use `node:test` and live next to the code as `*.test.ts`. CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and quickbuild.
 
@@ -38,7 +39,8 @@ This is a Next.js 16 (App Router, React 19, Turbopack) personal website. Content
 1. **Notion databases** store blog posts, design projects, and travel itineraries (with waypoints).
 2. **`scripts/generate-data.ts`** fetches via `@notionhq/client`, converts blocks to Markdown with `notion-to-md`, downloads any `prod-files-secure.s3` assets, and re-encodes images to WebP via `sharp` (max 1920×1080, quality 80). Output: `src/data/{blog,design,travel}.json`; assets land in `public/{blog,design,travel}-files/<itemId>/`.
 3. **`scripts/find-subdomains.ts`** queries the Cloudflare DNS API and writes `src/data/subdomains.json`.
-4. **Pages** import these JSON files directly — no runtime Notion calls.
+4. **`scripts/fetch-youtube.ts`** reads the YouTube channel's RSS feed (latest 15 videos) and writes `src/data/youtube.json`, which only the everything feed uses. If YouTube is unreachable it warns and keeps the committed snapshot instead of failing the build.
+5. **Pages** import these JSON files directly — no runtime Notion calls.
 
 The image-processing step is idempotent: existing files in `public/*-files/` are reused, so re-running `generate-data` is cheap after the first run.
 
