@@ -77,8 +77,16 @@ export function blogEntries(posts: BlogPostInput[]): FeedEntry[] {
 export function designEntries(projects: DesignProjectInput[]): FeedEntry[] {
   return projects.flatMap((project) => {
     if (!project.publishedDate) return []
+    // Captions and file names come from Notion, so escape what would end the
+    // alt text early and use <...> so a URL may contain spaces or parentheses.
     const gallery = project.images
-      .map((image) => `![${image.caption ?? image.alt ?? ''}](${image.url})`)
+      .map((image) => {
+        const alt = (image.caption || image.alt || '').replace(
+          /[[\]\\]/g,
+          '\\$&'
+        )
+        return `![${alt}](<${image.url}>)`
+      })
       .join('\n\n')
     return {
       source: 'Design',
@@ -126,7 +134,9 @@ function imageType(url: string): string | undefined {
 }
 
 // Feed readers render items away from the site, so site-relative links and
-// images in the body have to be made absolute.
+// images in the body have to be made absolute. Matching on the rendered HTML
+// is safe because remark-html always double-quotes attributes and escapes
+// quotes inside text and code, so only real attributes can match.
 async function markdownToFeedHtml(markdown: string): Promise<string> {
   const html = await unified()
     .use(remarkParse)
@@ -164,6 +174,15 @@ export async function buildFeed(options: FeedOptions): Promise<Feed> {
     },
     author,
   })
+
+  // The feed library would publish "Invalid Date" as the pubDate, which
+  // readers then misorder or drop; a missing date in Notion should stop the
+  // build instead.
+  for (const entry of options.entries) {
+    if (Number.isNaN(entry.date.getTime())) {
+      throw new Error(`Feed entry has no valid date: ${entry.url}`)
+    }
+  }
 
   const newestFirst = [...options.entries].sort(
     (a, b) => b.date.getTime() - a.date.getTime()
