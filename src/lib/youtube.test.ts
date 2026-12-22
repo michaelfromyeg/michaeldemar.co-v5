@@ -73,19 +73,35 @@ test("YouTube's HTML error page is rejected instead of read as zero videos", () 
   })
 })
 
-test('fetching reads the videos from the feed URL', async () => {
+test('an entry without a thumbnail is rejected and named', () => {
+  const feed = oneVideoFeed.replace(/<media:thumbnail[^>]*\/>/, '')
+
+  assert.throws(() => parseYouTubeFeed(feed), {
+    message:
+      /^YouTube feed entry is missing its id, title, publish date or thumbnail: \{"id":"yt:video:34286WKuvbk"/,
+  })
+})
+
+// Serves every request with the given status and body until closed.
+async function serve(status: number, body: string) {
   const server = createServer((_req, res) => {
-    res.setHeader('Content-Type', 'text/xml')
-    res.end(oneVideoFeed)
+    res.statusCode = status
+    res.end(body)
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address() as AddressInfo
+  return { url: `http://127.0.0.1:${port}/feed`, close: () => server.close() }
+}
 
-  const videos = await fetchYouTubeVideos(`http://127.0.0.1:${port}/feed`)
-  server.close()
+const fastRetry = { maxRetries: 2, backoff: { initial: 1, max: 1, factor: 1 } }
+
+test('fetching reads the videos from the feed URL', async () => {
+  const youtube = await serve(200, oneVideoFeed)
+
+  const result = await fetchYouTubeVideos(youtube.url).finally(youtube.close)
 
   assert.deepEqual(
-    videos.map((video) => video.id),
+    result.status === 'ok' && result.videos.map((video) => video.id),
     ['34286WKuvbk']
   )
 })
@@ -94,46 +110,61 @@ test('fetching retries when YouTube answers 503 and then recovers', async () => 
   let requests = 0
   const server = createServer((_req, res) => {
     requests += 1
-    if (requests === 1) {
-      res.statusCode = 503
-      res.end('<!DOCTYPE html><title>Error 503</title>')
-      return
-    }
-    res.end(oneVideoFeed)
+    res.statusCode = requests === 1 ? 503 : 200
+    res.end(requests === 1 ? '' : oneVideoFeed)
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address() as AddressInfo
   const warn = mock.method(console, 'warn', () => {})
 
-  const videos = await fetchYouTubeVideos(`http://127.0.0.1:${port}/feed`, {
-    backoff: { initial: 1, max: 1, factor: 1 },
+  const result = await fetchYouTubeVideos(
+    `http://127.0.0.1:${port}/feed`,
+    fastRetry
+  ).finally(() => {
+    warn.mock.restore()
+    server.close()
   })
-  warn.mock.restore()
-  server.close()
 
-  assert.deepEqual(
-    videos.map((video) => video.id),
-    ['34286WKuvbk']
-  )
+  assert.equal(result.status, 'ok')
 })
 
-test('fetching fails when YouTube keeps answering 503', async () => {
-  const server = createServer((_req, res) => {
-    res.statusCode = 503
-    res.end()
-  })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  const { port } = server.address() as AddressInfo
+test('YouTube answering 503 on every attempt is reported as unavailable', async () => {
+  const youtube = await serve(503, '')
   const warn = mock.method(console, 'warn', () => {})
 
-  const fetching = fetchYouTubeVideos(`http://127.0.0.1:${port}/feed`, {
-    maxRetries: 2,
-    backoff: { initial: 1, max: 1, factor: 1 },
+  const result = await fetchYouTubeVideos(youtube.url, fastRetry).finally(
+    () => {
+      warn.mock.restore()
+      youtube.close()
+    }
+  )
+
+  assert.deepEqual(result, {
+    status: 'unavailable',
+    reason: `Failed to fetch ${youtube.url} after 2 attempts`,
+  })
+})
+
+test('a 404, as a wrong channel ID gives, fails instead of being reported as unavailable', async () => {
+  const youtube = await serve(404, '')
+  const warn = mock.method(console, 'warn', () => {})
+
+  const fetching = fetchYouTubeVideos(youtube.url, fastRetry).finally(() => {
+    warn.mock.restore()
+    youtube.close()
   })
 
   await assert.rejects(fetching, {
-    message: `Failed to fetch http://127.0.0.1:${port}/feed after 2 attempts`,
+    message: `Failed to fetch ${youtube.url} after 2 attempts`,
   })
-  warn.mock.restore()
-  server.close()
+})
+
+test('an HTML page served with a 200 fails instead of being reported as unavailable', async () => {
+  const youtube = await serve(200, '<!DOCTYPE html><title>Sign in</title>')
+
+  const fetching = fetchYouTubeVideos(youtube.url).finally(youtube.close)
+
+  await assert.rejects(fetching, {
+    message: 'YouTube response is not an Atom feed',
+  })
 })

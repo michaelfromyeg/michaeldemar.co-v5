@@ -5,6 +5,7 @@ import { buildBlogFeed, buildEverythingFeed } from './feed'
 
 interface RssItem {
   title: string
+  description: string
   link: string
   pubDate: string
   category: string
@@ -316,6 +317,38 @@ test('a video body is its linked thumbnail above its description, line breaks ke
     '<p><a href="https://www.youtube.com/watch?v=34286WKuvbk"><img src="https://i4.ytimg.com/vi/34286WKuvbk/hqdefault.jpg" alt=""></a></p>\n' +
       '<p>Graduation speech<br>\nMay 27, 2025</p>'
   )
+})
+
+test('Markdown-looking characters in a video description are shown as typed', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [
+      aVideo({
+        url: 'https://www.youtube.com/watch?v=abc',
+        thumbnail: 'https://i4.ytimg.com/vi/abc/hqdefault.jpg',
+        description: '- Intro to snake_case_names\n# *Not* a <b>heading</b>',
+      }),
+    ],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0]['content:encoded'].trim(),
+    '<p><a href="https://www.youtube.com/watch?v=abc"><img src="https://i4.ytimg.com/vi/abc/hqdefault.jpg" alt=""></a></p>\n' +
+      '<p>- Intro to snake_case_names<br>\n# *Not* a &#x3C;b>heading&#x3C;/b></p>'
+  )
+})
+
+test('a video with no description is summarized by its title', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [aVideo({ title: 'Demo day', description: '' })],
+  })
+
+  assert.equal(rssItems(feed.rss2())[0].description, 'Demo day')
 })
 
 test('a video is dated when it was published and sorts among site content', async () => {

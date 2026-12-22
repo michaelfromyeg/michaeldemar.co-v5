@@ -1,5 +1,5 @@
 import { XMLParser } from 'fast-xml-parser'
-import { fetchWithRetry } from './notion/fetch'
+import { FetchError, fetchWithRetry } from './notion/fetch'
 
 // youtube.com/@michaelfromyeg. YouTube's feed endpoint only takes the
 // channel ID, not the handle.
@@ -16,12 +16,12 @@ export interface YouTubeVideo {
 }
 
 interface AtomEntry {
-  'yt:videoId': string
-  title: string
-  published: string
-  'media:group': {
+  'yt:videoId'?: string
+  title?: string
+  published?: string
+  'media:group'?: {
     'media:description'?: string
-    'media:thumbnail': { '@_url': string }
+    'media:thumbnail'?: { '@_url'?: string }
   }
 }
 
@@ -38,20 +38,53 @@ export function parseYouTubeFeed(xml: string): YouTubeVideo[] {
   if (!feed) throw new Error('YouTube response is not an Atom feed')
 
   const entries: AtomEntry[] = feed.entry ?? []
-  return entries.map((entry) => ({
-    id: entry['yt:videoId'],
-    url: `https://www.youtube.com/watch?v=${entry['yt:videoId']}`,
-    title: entry.title,
-    description: entry['media:group']['media:description'] ?? '',
-    publishedDate: entry.published,
-    thumbnail: entry['media:group']['media:thumbnail']['@_url'],
-  }))
+  return entries.map((entry) => {
+    const id = entry['yt:videoId']
+    const thumbnail = entry['media:group']?.['media:thumbnail']?.['@_url']
+    if (
+      typeof id !== 'string' ||
+      typeof entry.title !== 'string' ||
+      typeof entry.published !== 'string' ||
+      typeof thumbnail !== 'string'
+    ) {
+      throw new Error(
+        `YouTube feed entry is missing its id, title, publish date or thumbnail: ${JSON.stringify(entry)}`
+      )
+    }
+    return {
+      id,
+      url: `https://www.youtube.com/watch?v=${id}`,
+      title: entry.title,
+      description: entry['media:group']?.['media:description'] ?? '',
+      publishedDate: entry.published,
+      thumbnail,
+    }
+  })
 }
 
+export type YouTubeFetchResult =
+  | { status: 'ok'; videos: YouTubeVideo[] }
+  | { status: 'unavailable'; reason: string }
+
+// "unavailable" means YouTube could not be reached or answered with a server
+// error after retrying: a passing condition the caller can ride out. Anything
+// that will not fix itself (a 4xx such as a wrong channel ID, or a response
+// that no longer parses) throws instead.
 export async function fetchYouTubeVideos(
   feedUrl: string = YOUTUBE_FEED_URL,
   retry?: Parameters<typeof fetchWithRetry>[1]
-): Promise<YouTubeVideo[]> {
-  const response = await fetchWithRetry(feedUrl, retry)
-  return parseYouTubeFeed(await response.text())
+): Promise<YouTubeFetchResult> {
+  let response: Response
+  try {
+    response = await fetchWithRetry(feedUrl, retry)
+  } catch (error) {
+    if (!(error instanceof FetchError)) throw error
+    const status =
+      error.cause instanceof FetchError
+        ? error.cause.response?.status
+        : undefined
+    if (status !== undefined && status < 500) throw error
+    return { status: 'unavailable', reason: error.message }
+  }
+  return { status: 'ok', videos: parseYouTubeFeed(await response.text()) }
 }

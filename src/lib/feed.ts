@@ -124,17 +124,29 @@ export function travelEntries(
   }))
 }
 
+// Backslash-escapes every ASCII punctuation character, which CommonMark
+// renders as the literal character, so plain text survives the Markdown
+// renderer as written. Leading spaces go too: four of them would start a
+// code block.
+function plainTextToMarkdown(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => line.trimStart().replace(/[!-/:-@[-`{-~]/g, '\\$&'))
+    .join('  \n')
+}
+
 // A video's body is its thumbnail, linked to the video, above its description.
-// YouTube descriptions are plain text, so each line break is kept as one.
+// YouTube descriptions are plain text, so they are escaped rather than read
+// as Markdown, and each line break is kept as one.
 export function youtubeEntries(videos: YouTubeVideoInput[]): FeedEntry[] {
   return videos.map((video) => ({
     source: 'YouTube',
     url: video.url,
     title: video.title,
-    description: video.description.split('\n')[0],
+    description: video.description.split('\n')[0] || video.title,
     markdown: [
-      `[![](${video.thumbnail})](${video.url})`,
-      video.description.split('\n').join('  \n'),
+      `[![](<${video.thumbnail}>)](<${video.url}>)`,
+      plainTextToMarkdown(video.description),
     ]
       .filter(Boolean)
       .join('\n\n'),
