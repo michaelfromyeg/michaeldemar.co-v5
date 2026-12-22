@@ -4,6 +4,7 @@ import { NotionToMarkdown } from 'notion-to-md'
 import fs from 'fs/promises'
 import path from 'path'
 import sharp from 'sharp'
+import { findDataSource } from './data-source'
 import { fetchBuffer, redactUrl } from './fetch'
 
 // Validate environment variables
@@ -77,24 +78,16 @@ for (const type of ['embed', 'bookmark', 'link_preview', 'video'] as const) {
 }
 
 // As of API version 2025-09-03 a database is queried through one of its data
-// sources, not the database id. Resolve and cache databaseId -> dataSourceId.
-const dataSourceIdCache = new Map<string, string>()
-
-export async function getDataSourceId(databaseId: string): Promise<string> {
-  const cached = dataSourceIdCache.get(databaseId)
-  if (cached) return cached
-
+// sources, not the database id.
+export async function getDataSourceId(
+  databaseId: string,
+  name?: string
+): Promise<string> {
   const database = await notion.databases.retrieve({ database_id: databaseId })
-  const dataSources = (database as { data_sources?: Array<{ id: string }> })
-    .data_sources
-
-  if (!dataSources?.length) {
-    throw new Error(`Database ${databaseId} has no data sources`)
+  if (!('data_sources' in database)) {
+    throw new Error(`Notion returned only a partial database for ${databaseId}`)
   }
-
-  const id = dataSources[0].id
-  dataSourceIdCache.set(databaseId, id)
-  return id
+  return findDataSource(database.data_sources, name).id
 }
 
 export function getRichTextContent(

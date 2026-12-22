@@ -64,8 +64,7 @@ For `generate-data` (validated at import time in `src/lib/notion/index.ts`):
 - `NOTION_TOKEN`
 - `NOTION_BLOG_DATABASE_ID`
 - `NOTION_DESIGN_DATABASE_ID`
-- `NOTION_TRAVEL_DATABASE_ID`
-- `NOTION_WAYPOINTS_DATABASE_ID` (used by `travel.ts` to join waypoints onto itineraries)
+- `NOTION_TRAVEL_DATABASE_ID` (one database with two data sources, which `travel.ts` finds by name: `Itineraries` and `Waypoints`)
 
 For `find-subdomains`:
 

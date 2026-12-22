@@ -61,133 +61,120 @@ export async function generateTravelData(): Promise<{
 }> {
   console.log('Querying Notion travel databases...')
 
-  try {
-    // First, fetch all waypoints
-    const waypointsDataSourceId = await getDataSourceId(
-      process.env.NOTION_WAYPOINTS_DATABASE_ID!
-    )
-    const waypointsResponse = await notion.dataSources.query({
-      data_source_id: waypointsDataSourceId,
-      sorts: [
-        {
-          property: 'Date',
-          direction: 'ascending',
-        },
-      ],
-    })
-
-    console.log(`Found ${waypointsResponse.results.length} waypoints`)
-
-    const waypoints = waypointsResponse.results.map((page) =>
-      parseNotionPageToWaypoint(page as PageObjectResponse)
-    )
-
-    // Then fetch all itineraries
-    const travelDataSourceId = await getDataSourceId(
-      process.env.NOTION_TRAVEL_DATABASE_ID!
-    )
-    const response = await notion.dataSources.query({
-      data_source_id: travelDataSourceId,
-      filter: {
-        and: [
-          {
-            property: 'Slug',
-            formula: {
-              string: {
-                is_not_empty: true,
-              },
-            },
-          },
-          {
-            property: 'Done',
-            checkbox: {
-              equals: true,
-            },
-          },
-        ],
+  // First, fetch all waypoints
+  const waypointsDataSourceId = await getDataSourceId(
+    process.env.NOTION_TRAVEL_DATABASE_ID!,
+    'Waypoints'
+  )
+  const waypointsResponse = await notion.dataSources.query({
+    data_source_id: waypointsDataSourceId,
+    sorts: [
+      {
+        property: 'Date',
+        direction: 'ascending',
       },
-      sorts: [
+    ],
+  })
+
+  console.log(`Found ${waypointsResponse.results.length} waypoints`)
+
+  const waypoints = waypointsResponse.results.map((page) =>
+    parseNotionPageToWaypoint(page as PageObjectResponse)
+  )
+
+  // Then fetch all itineraries
+  const travelDataSourceId = await getDataSourceId(
+    process.env.NOTION_TRAVEL_DATABASE_ID!,
+    'Itineraries'
+  )
+  const response = await notion.dataSources.query({
+    data_source_id: travelDataSourceId,
+    filter: {
+      and: [
         {
-          property: 'Start',
-          direction: 'descending',
+          property: 'Slug',
+          formula: {
+            string: {
+              is_not_empty: true,
+            },
+          },
+        },
+        {
+          property: 'Done',
+          checkbox: {
+            equals: true,
+          },
         },
       ],
-    })
+    },
+    sorts: [
+      {
+        property: 'Start',
+        direction: 'descending',
+      },
+    ],
+  })
 
-    console.log(`Found ${response.results.length} travel itineraries`)
+  console.log(`Found ${response.results.length} travel itineraries`)
 
-    const itineraries = await Promise.all(
-      response.results.map(async (page) => {
-        const itinerary = parseNotionPageToTravelItinerary(
-          page as PageObjectResponse,
-          waypoints
-        )
-        try {
-          console.log(`Processing travel itinerary ${page.id}...`)
-          const { coverImage, blurDataURL, content } = await processPageContent(
-            page as PageObjectResponse,
-            'travel',
-            itinerary.slug
-          )
-          return { ...itinerary, coverImage, blurDataURL, content }
-        } catch (error) {
-          console.error(
-            `Failed to process travel itinerary ${page.id}:`,
-            error instanceof Error ? error.message : error
-          )
-          // Return a minimal valid itinerary to prevent the entire build from failing
-          return {
-            ...itinerary,
-            content: '',
-            coverImage: null,
-            blurDataURL: null,
-          }
-        }
-      })
-    )
-
-    console.log(
-      `Successfully processed ${itineraries.length} travel itineraries`
-    )
-
-    // Filter out any failed itineraries that don't have required fields
-    const validItineraries = itineraries.filter(
-      (itinerary) => itinerary.slug && itinerary.region
-    )
-
-    if (validItineraries.length < itineraries.length) {
-      console.warn(
-        `Filtered out ${
-          itineraries.length - validItineraries.length
-        } invalid itineraries`
+  const itineraries = await Promise.all(
+    response.results.map(async (page) => {
+      const itinerary = parseNotionPageToTravelItinerary(
+        page as PageObjectResponse,
+        waypoints
       )
-    }
-
-    const itinerariesByRegion = validItineraries.reduce<
-      Record<string, TravelItinerary[]>
-    >((acc, itinerary) => {
-      if (!acc[itinerary.region]) {
-        acc[itinerary.region] = []
+      try {
+        console.log(`Processing travel itinerary ${page.id}...`)
+        const { coverImage, blurDataURL, content } = await processPageContent(
+          page as PageObjectResponse,
+          'travel',
+          itinerary.slug
+        )
+        return { ...itinerary, coverImage, blurDataURL, content }
+      } catch (error) {
+        console.error(
+          `Failed to process travel itinerary ${page.id}:`,
+          error instanceof Error ? error.message : error
+        )
+        // Return a minimal valid itinerary to prevent the entire build from failing
+        return {
+          ...itinerary,
+          content: '',
+          coverImage: null,
+          blurDataURL: null,
+        }
       }
-      acc[itinerary.region].push(itinerary)
-      return acc
-    }, {})
+    })
+  )
 
-    return {
-      itineraries: validItineraries,
-      itinerariesBySlug: buildBySlug(validItineraries),
-      itinerariesByRegion,
-    }
-  } catch (error) {
-    console.error(
-      'Fatal error generating travel data:',
-      error instanceof Error ? error.message : error
+  console.log(`Successfully processed ${itineraries.length} travel itineraries`)
+
+  // Filter out any failed itineraries that don't have required fields
+  const validItineraries = itineraries.filter(
+    (itinerary) => itinerary.slug && itinerary.region
+  )
+
+  if (validItineraries.length < itineraries.length) {
+    console.warn(
+      `Filtered out ${
+        itineraries.length - validItineraries.length
+      } invalid itineraries`
     )
-    // Return empty data structures rather than crashing
-    return {
-      itineraries: [],
-      itinerariesBySlug: {},
-      itinerariesByRegion: {},
+  }
+
+  const itinerariesByRegion = validItineraries.reduce<
+    Record<string, TravelItinerary[]>
+  >((acc, itinerary) => {
+    if (!acc[itinerary.region]) {
+      acc[itinerary.region] = []
     }
+    acc[itinerary.region].push(itinerary)
+    return acc
+  }, {})
+
+  return {
+    itineraries: validItineraries,
+    itinerariesBySlug: buildBySlug(validItineraries),
+    itinerariesByRegion,
   }
 }
