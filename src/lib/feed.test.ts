@@ -201,6 +201,57 @@ test('a design project body ends with its gallery images', async () => {
   )
 })
 
+test('a gallery image whose file name has spaces and parentheses still renders', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [
+      aProject({
+        content: '',
+        images: [{ url: '/design-files/poster/final (1) copy.webp' }],
+      }),
+    ],
+    itineraries: [],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0]['content:encoded'].trim(),
+    '<p><img src="https://michaeldemar.co/design-files/poster/final%20(1)%20copy.webp" alt=""></p>'
+  )
+})
+
+test('a gallery caption containing brackets is used whole as the alt text', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [
+      aProject({
+        content: '',
+        images: [
+          { url: '/design-files/poster/000.webp', caption: 'Poster [v2]' },
+        ],
+      }),
+    ],
+    itineraries: [],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0]['content:encoded'].trim(),
+    '<p><img src="https://michaeldemar.co/design-files/poster/000.webp" alt="Poster [v2]"></p>'
+  )
+})
+
+test('an itinerary with no end date stops the build and names the itinerary', async () => {
+  const building = buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [anItinerary({ slug: 'undated-trip', endDate: '' })],
+  })
+
+  await assert.rejects(building, {
+    message:
+      'Feed entry has no valid date: https://michaeldemar.co/travel/undated-trip',
+  })
+})
+
 test('a design project without a publish date is left out', async () => {
   const feed = await buildEverythingFeed({
     posts: [],
