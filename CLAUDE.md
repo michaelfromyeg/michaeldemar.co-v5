@@ -16,7 +16,7 @@ npm run quickbuild       # next build with --ignore-scripts (skips prebuild data
 # Linting and formatting
 npm run lint             # oxlint (config in .oxlintrc.json)
 npm run typecheck        # tsc --noEmit
-npm test                 # node:test unit tests (src/ and scripts/ **/*.test.ts, via tsx)
+npm test                 # node:test unit tests (src/**/*.test.ts, scripts/**/*.test.ts, via tsx)
 npm run format           # Prettier (write)
 npm run format:check     # Prettier (check only)
 
