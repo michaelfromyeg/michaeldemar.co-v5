@@ -16,7 +16,7 @@ npm run quickbuild       # next build with --ignore-scripts (skips prebuild data
 # Linting and formatting
 npm run lint             # oxlint (config in .oxlintrc.json)
 npm run typecheck        # tsc --noEmit
-npm test                 # node:test unit tests (src/**/*.test.ts, via tsx)
+npm test                 # node:test unit tests (src/**/*.test.ts, scripts/**/*.test.ts, via tsx)
 npm run format           # Prettier (write)
 npm run format:check     # Prettier (check only)
 
@@ -48,7 +48,7 @@ The image-processing step is idempotent: existing files in `public/*-files/` are
 - `src/lib/notion/` — Notion integration
   - `index.ts` — client init, env validation, shared image/content processing
   - `blog.ts`, `design.ts`, `travel.ts` — per-database fetchers
-  - `cover.ts`, `fetch.ts` — cover-image and HTTP helpers
+  - `fetch.ts` — HTTP helpers (cover images are handled in `index.ts`)
   - `types.ts` — `BlogPost`, `DesignProject`, `TravelItinerary`, `Waypoint` + type guards
 - `src/lib/feed.ts` — RSS/Atom feed generation
 - `src/components/ui/` — shadcn/ui components (config in `components.json`)
