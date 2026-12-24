@@ -104,7 +104,7 @@ async function checkEndpoint(
     return {
       statusCode,
       isUp,
-      status: `HTTP ${statusCode} ${response.statusText}`,
+      status: `HTTP ${statusCode}`,
       preview: endpoint, // Store the URL for iframe preview
     }
   } catch (error) {
