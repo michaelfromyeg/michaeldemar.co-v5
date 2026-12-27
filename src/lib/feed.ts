@@ -15,7 +15,7 @@ const author = {
 }
 
 // One published thing, whatever it is and wherever it lives. Every source
-// (blog, design, travel, YouTube, and later other off-site ones) is mapped to this, so the
+// (blog, design, travel, YouTube, Instagram) is mapped to this, so the
 // feeds only ever deal with one shape.
 export interface FeedEntry {
   // Shown as the item's category, so readers can filter a mixed feed.
@@ -66,6 +66,13 @@ interface YouTubeVideoInput {
   description: string
   publishedDate: string
   thumbnail: string
+}
+
+interface InstagramPostInput {
+  url: string
+  caption: string
+  publishedDate: string
+  image: string | null
 }
 
 export function blogEntries(posts: BlogPostInput[]): FeedEntry[] {
@@ -153,6 +160,40 @@ export function youtubeEntries(videos: YouTubeVideoInput[]): FeedEntry[] {
     date: new Date(video.publishedDate),
     image: video.thumbnail,
   }))
+}
+
+const INSTAGRAM_TITLE_LENGTH = 80
+
+// Instagram posts have no title, so the start of the caption stands in: its
+// first line, cut at a word boundary if it runs long.
+function instagramTitle(caption: string): string {
+  const firstLine = caption.trim().split('\n')[0]
+  if (!firstLine) return 'Instagram post'
+  if (firstLine.length <= INSTAGRAM_TITLE_LENGTH) return firstLine
+  const cut = firstLine.slice(0, INSTAGRAM_TITLE_LENGTH)
+  return `${cut.slice(0, cut.lastIndexOf(' '))}...`
+}
+
+// A post's body is its cover image, linked to the post, above its caption.
+// Only the cover is shown: the rest of a carousel is one click away.
+export function instagramEntries(posts: InstagramPostInput[]): FeedEntry[] {
+  return posts.map((post) => {
+    const title = instagramTitle(post.caption)
+    return {
+      source: 'Instagram',
+      url: post.url,
+      title,
+      description: title,
+      markdown: [
+        post.image ? `[![](<${post.image}>)](<${post.url}>)` : '',
+        plainTextToMarkdown(post.caption),
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
+      date: new Date(post.publishedDate),
+      image: post.image ?? undefined,
+    }
+  })
 }
 
 function absoluteUrl(url: string): string {
@@ -262,17 +303,19 @@ export function buildEverythingFeed(content: {
   projects: DesignProjectInput[]
   itineraries: TravelItineraryInput[]
   videos: YouTubeVideoInput[]
+  instagramPosts: InstagramPostInput[]
 }): Promise<Feed> {
   return buildFeed({
     title: 'Michael DeMarco: Everything',
     description:
-      'Everything Michael DeMarco publishes: blog posts, design projects, travel itineraries and videos',
+      'Everything Michael DeMarco publishes: blog posts, design projects, travel itineraries, videos and Instagram posts',
     path: EVERYTHING_FEED_PATH,
     entries: [
       ...blogEntries(content.posts),
       ...designEntries(content.projects),
       ...travelEntries(content.itineraries),
       ...youtubeEntries(content.videos),
+      ...instagramEntries(content.instagramPosts),
     ],
   })
 }

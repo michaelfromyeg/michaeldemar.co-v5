@@ -1,5 +1,5 @@
 import { XMLParser } from 'fast-xml-parser'
-import { FetchError, fetchWithRetry } from './notion/fetch'
+import { fetchWithRetry, isPassingFailure } from './notion/fetch'
 
 // youtube.com/@michaelfromyeg. YouTube's feed endpoint only takes the
 // channel ID, not the handle.
@@ -78,14 +78,7 @@ export async function fetchYouTubeVideos(
   try {
     response = await fetchWithRetry(feedUrl, retry)
   } catch (error) {
-    if (!(error instanceof FetchError)) throw error
-    const status =
-      error.cause instanceof FetchError
-        ? error.cause.response?.status
-        : undefined
-    const passing =
-      status === undefined || status >= 500 || status === 408 || status === 429
-    if (!passing) throw error
+    if (!isPassingFailure(error)) throw error
     return { status: 'unavailable', reason: error.message }
   }
   return { status: 'ok', videos: parseYouTubeFeed(await response.text()) }
