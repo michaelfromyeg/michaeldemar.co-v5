@@ -483,6 +483,26 @@ test('a long Instagram caption is cut at a word boundary for the title', async (
   )
 })
 
+test('a long Instagram caption with no spaces is cut at 80 characters for the title', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [],
+    instagramPosts: [
+      anInstagramPost({
+        caption:
+          '#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi',
+      }),
+    ],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0].title,
+    '#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi...'
+  )
+})
+
 test('an Instagram post with no caption gets a generic title', async () => {
   const feed = await buildEverythingFeed({
     posts: [],

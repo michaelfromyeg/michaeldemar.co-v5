@@ -273,6 +273,33 @@ test('every page of posts is read, in order', async () => {
   )
 })
 
+test('a paging cursor that repeats fails instead of fetching forever', async () => {
+  const instagram = await serve((_request, response, baseUrl) => {
+    json(response, {
+      data: [
+        {
+          id: '1',
+          permalink: 'https://www.instagram.com/p/SAME/',
+          timestamp: '2026-12-13T02:06:43+0000',
+        },
+      ],
+      paging: {
+        cursors: { after: 'stuck' },
+        next: `${baseUrl}/media?after=stuck`,
+      },
+    })
+  })
+
+  await assert.rejects(
+    syncInstagramPosts({
+      token: 'test-token',
+      publicDir: await aPublicDir(),
+      mediaUrl: `${instagram.baseUrl}/media`,
+    }).finally(instagram.close),
+    { message: 'Instagram repeated the paging cursor stuck' }
+  )
+})
+
 test('the token is sent as a bearer header and kept out of the URL', async () => {
   const seen: { authorization?: string; url?: string }[] = []
   const instagram = await serve((request, response) => {

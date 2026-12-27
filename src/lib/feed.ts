@@ -171,7 +171,8 @@ function instagramTitle(caption: string): string {
   if (!firstLine) return 'Instagram post'
   if (firstLine.length <= INSTAGRAM_TITLE_LENGTH) return firstLine
   const cut = firstLine.slice(0, INSTAGRAM_TITLE_LENGTH)
-  return `${cut.slice(0, cut.lastIndexOf(' '))}...`
+  const lastSpace = cut.lastIndexOf(' ')
+  return `${lastSpace > 0 ? cut.slice(0, lastSpace) : cut}...`
 }
 
 // A post's body is its cover image, linked to the post, above its caption.

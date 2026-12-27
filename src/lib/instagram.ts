@@ -101,7 +101,12 @@ async function fetchAllPosts(options: SyncOptions): Promise<RemotePost[]> {
     }
     posts.push(...page.data.map(toRemotePost))
     // Instagram includes `next` only when there is another page.
-    after = page.paging?.next ? page.paging.cursors?.after : undefined
+    const next = page.paging?.next ? page.paging.cursors?.after : undefined
+    // A repeated cursor would fetch the same page forever.
+    if (next && next === after) {
+      throw new Error(`Instagram repeated the paging cursor ${next}`)
+    }
+    after = next
   } while (after)
   return posts
 }
