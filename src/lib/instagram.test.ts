@@ -300,6 +300,24 @@ test('a paging cursor that repeats fails instead of fetching forever', async () 
   )
 })
 
+test('an empty list of posts fails instead of emptying the feed', async () => {
+  const instagram = await serve((_request, response) => {
+    json(response, { data: [] })
+  })
+
+  await assert.rejects(
+    syncInstagramPosts({
+      token: 'test-token',
+      publicDir: await aPublicDir(),
+      mediaUrl: `${instagram.baseUrl}/media`,
+    }).finally(instagram.close),
+    {
+      message:
+        'Instagram returned no posts. INSTAGRAM_ACCESS_TOKEN may have lost its instagram_basic permission.',
+    }
+  )
+})
+
 test('the token is sent as a bearer header and kept out of the URL', async () => {
   const seen: { authorization?: string; url?: string }[] = []
   const instagram = await serve((request, response) => {
@@ -307,7 +325,15 @@ test('the token is sent as a bearer header and kept out of the URL', async () =>
       authorization: request.headers.authorization,
       url: request.url,
     })
-    json(response, { data: [] })
+    json(response, {
+      data: [
+        {
+          id: '1',
+          permalink: 'https://www.instagram.com/p/ABC/',
+          timestamp: '2026-12-13T02:06:43+0000',
+        },
+      ],
+    })
   })
 
   await syncInstagramPosts({

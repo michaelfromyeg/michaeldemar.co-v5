@@ -171,6 +171,14 @@ export async function syncInstagramPosts(
     throw error
   }
 
+  // The API can answer a token that lacks permission with an empty list
+  // instead of an error, and that would drop every post from the feed.
+  if (remotePosts.length === 0) {
+    throw new Error(
+      'Instagram returned no posts. INSTAGRAM_ACCESS_TOKEN may have lost its instagram_basic permission.'
+    )
+  }
+
   const posts: InstagramPost[] = []
   for (const remote of remotePosts) {
     posts.push({
