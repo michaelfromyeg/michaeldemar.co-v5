@@ -160,6 +160,7 @@ test('the everything feed merges every source by date, newest first', async () =
     posts: [aPost({ title: 'Post', publishedDate: '2026-02-01T00:00:00Z' })],
     projects: [aProject({ title: 'Project', publishedDate: '2026-03-01' })],
     itineraries: [anItinerary({ title: 'Trip', endDate: '2026-01-01' })],
+    instagramPosts: [],
     videos: [],
   })
 
@@ -174,6 +175,7 @@ test('the everything feed labels each item with the source it came from', async 
     posts: [aPost({ publishedDate: '2026-03-01T00:00:00Z' })],
     projects: [aProject({ publishedDate: '2026-02-01' })],
     itineraries: [anItinerary({ endDate: '2026-01-01' })],
+    instagramPosts: [],
     videos: [],
   })
 
@@ -188,6 +190,7 @@ test('a design project links to its page on the site', async () => {
     posts: [],
     projects: [aProject({ slug: 'hockey-poster' })],
     itineraries: [],
+    instagramPosts: [],
     videos: [],
   })
 
@@ -209,6 +212,7 @@ test('a design project body ends with its gallery images', async () => {
       }),
     ],
     itineraries: [],
+    instagramPosts: [],
     videos: [],
   })
 
@@ -229,6 +233,7 @@ test('a gallery image whose file name has spaces and parentheses still renders',
       }),
     ],
     itineraries: [],
+    instagramPosts: [],
     videos: [],
   })
 
@@ -250,6 +255,7 @@ test('a gallery caption containing brackets is used whole as the alt text', asyn
       }),
     ],
     itineraries: [],
+    instagramPosts: [],
     videos: [],
   })
 
@@ -264,6 +270,7 @@ test('an itinerary with no end date stops the build and names the itinerary', as
     posts: [],
     projects: [],
     itineraries: [anItinerary({ slug: 'undated-trip', endDate: '' })],
+    instagramPosts: [],
     videos: [],
   })
 
@@ -278,6 +285,7 @@ test('a design project without a publish date is left out', async () => {
     posts: [],
     projects: [aProject({ publishedDate: null })],
     itineraries: [],
+    instagramPosts: [],
     videos: [],
   })
 
@@ -289,6 +297,7 @@ test('a video links to YouTube', async () => {
     posts: [],
     projects: [],
     itineraries: [],
+    instagramPosts: [],
     videos: [aVideo({ url: 'https://www.youtube.com/watch?v=34286WKuvbk' })],
   })
 
@@ -303,6 +312,7 @@ test('a video body is its linked thumbnail above its description, line breaks ke
     posts: [],
     projects: [],
     itineraries: [],
+    instagramPosts: [],
     videos: [
       aVideo({
         url: 'https://www.youtube.com/watch?v=34286WKuvbk',
@@ -324,6 +334,7 @@ test('Markdown-looking characters in a video description are shown as typed', as
     posts: [],
     projects: [],
     itineraries: [],
+    instagramPosts: [],
     videos: [
       aVideo({
         url: 'https://www.youtube.com/watch?v=abc',
@@ -345,6 +356,7 @@ test('a video with no description is summarized by its title', async () => {
     posts: [],
     projects: [],
     itineraries: [],
+    instagramPosts: [],
     videos: [aVideo({ title: 'Demo day', description: '' })],
   })
 
@@ -356,6 +368,7 @@ test('a video is dated when it was published and sorts among site content', asyn
     posts: [aPost({ title: 'Post', publishedDate: '2026-03-01T00:00:00Z' })],
     projects: [],
     itineraries: [anItinerary({ title: 'Trip', endDate: '2026-01-01' })],
+    instagramPosts: [],
     videos: [
       aVideo({ title: 'Video', publishedDate: '2026-02-01T00:00:00+00:00' }),
     ],
@@ -367,11 +380,147 @@ test('a video is dated when it was published and sorts among site content', asyn
   )
 })
 
+function anInstagramPost(
+  overrides: Partial<
+    Parameters<typeof buildEverythingFeed>[0]['instagramPosts'][0]
+  >
+) {
+  return {
+    url: 'https://www.instagram.com/p/ABC/',
+    caption: 'A caption',
+    publishedDate: '2026-01-01T00:00:00.000Z',
+    image: '/instagram-files/111.webp',
+    ...overrides,
+  }
+}
+
+test('an Instagram post links to Instagram and is labelled as such', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [],
+    instagramPosts: [
+      anInstagramPost({ url: 'https://www.instagram.com/p/Dg3xHc0E7HW/' }),
+    ],
+  })
+
+  const [item] = rssItems(feed.rss2())
+  assert.deepEqual(
+    { link: item.link, category: item.category },
+    { link: 'https://www.instagram.com/p/Dg3xHc0E7HW/', category: 'Instagram' }
+  )
+})
+
+test('an Instagram post body is its cover, served from this site and linked to the post, above its caption', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [],
+    instagramPosts: [
+      anInstagramPost({
+        url: 'https://www.instagram.com/p/ABC/',
+        image: '/instagram-files/111.webp',
+        caption: 'Leave the football\n#charmed',
+      }),
+    ],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0]['content:encoded'].trim(),
+    '<p><a href="https://www.instagram.com/p/ABC/"><img src="https://michaeldemar.co/instagram-files/111.webp" alt=""></a></p>\n' +
+      '<p>Leave the football<br>\n#charmed</p>'
+  )
+})
+
+test('an Instagram post without a saved image is just its caption', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [],
+    instagramPosts: [anInstagramPost({ image: null, caption: 'Words only' })],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0]['content:encoded'].trim(),
+    '<p>Words only</p>'
+  )
+})
+
+test("an Instagram post is titled with its caption's first line", async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [],
+    instagramPosts: [
+      anInstagramPost({ caption: 'Now this is not the end.\nSecond line' }),
+    ],
+  })
+
+  assert.equal(rssItems(feed.rss2())[0].title, 'Now this is not the end.')
+})
+
+test('a long Instagram caption is cut at a word boundary for the title', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [],
+    instagramPosts: [
+      anInstagramPost({
+        caption:
+          'For breakfast we will do something cool like have a cigarette and a Tibetan bread. Then we go walk',
+      }),
+    ],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0].title,
+    'For breakfast we will do something cool like have a cigarette and a Tibetan...'
+  )
+})
+
+test('a long Instagram caption with no spaces is cut at 80 characters for the title', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [],
+    instagramPosts: [
+      anInstagramPost({
+        caption:
+          '#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi',
+      }),
+    ],
+  })
+
+  assert.equal(
+    rssItems(feed.rss2())[0].title,
+    '#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi#abcdefghi...'
+  )
+})
+
+test('an Instagram post with no caption gets a generic title', async () => {
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [],
+    instagramPosts: [anInstagramPost({ caption: '' })],
+  })
+
+  assert.equal(rssItems(feed.rss2())[0].title, 'Instagram post')
+})
+
 test('a travel itinerary links to its page on the site', async () => {
   const feed = await buildEverythingFeed({
     posts: [],
     projects: [],
     itineraries: [anItinerary({ slug: 'beautiful-british-columbia' })],
+    instagramPosts: [],
     videos: [],
   })
 
@@ -386,6 +535,7 @@ test('a travel itinerary is dated the day the trip ended', async () => {
     posts: [],
     projects: [],
     itineraries: [anItinerary({ endDate: '2024-09-03' })],
+    instagramPosts: [],
     videos: [],
   })
 

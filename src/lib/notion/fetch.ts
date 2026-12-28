@@ -2,6 +2,9 @@
 interface RetryOptions {
   maxRetries?: number
   timeout?: number
+  // Extra request headers, e.g. Authorization. Prefer these over query
+  // parameters for credentials: the URL is logged on retries, headers are not.
+  headers?: Record<string, string>
   backoff?: {
     initial: number
     max: number
@@ -70,6 +73,7 @@ export async function fetchWithRetry(
           signal: controller.signal,
           headers: {
             'User-Agent': 'Mozilla/5.0 (compatible; MichaelDemarcoBot/1.0)',
+            ...opts.headers,
           },
         })
 
@@ -113,6 +117,26 @@ export async function fetchWithRetry(
     undefined,
     opts.maxRetries,
     lastError
+  )
+}
+
+// The HTTP status of the last attempt, when fetchWithRetry gave up because the
+// server kept answering with an error; undefined for network failures.
+export function lastStatus(error: FetchError): number | undefined {
+  return error.cause instanceof FetchError
+    ? error.cause.response?.status
+    : undefined
+}
+
+// True when a failed fetch is a passing condition that a later build can ride
+// out: the server could not be reached, or its last answer was a server error,
+// a timeout or a rate limit. Other statuses (a wrong ID, a revoked token) will
+// not fix themselves.
+export function isPassingFailure(error: unknown): error is FetchError {
+  if (!(error instanceof FetchError)) return false
+  const status = lastStatus(error)
+  return (
+    status === undefined || status >= 500 || status === 408 || status === 429
   )
 }
 
