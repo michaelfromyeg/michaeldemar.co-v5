@@ -518,6 +518,37 @@ test("a photo's link is dropped, and the photo is listed to be saved under the a
   )
 })
 
+test("a photo's link in the middle of the text leaves no doubled space", () => {
+  const { data } = applyApiTweets(
+    { newestId: '100', posts: [] },
+    [
+      anApiTweet({
+        id: '201',
+        text: 'Ripe for innovation https://t.co/photo1 https://t.co/quote1',
+        entities: {
+          urls: [
+            {
+              url: 'https://t.co/photo1',
+              expanded_url: 'https://x.com/michaelfromyeg/status/201/photo/1',
+              media_key: '3_1',
+            },
+            {
+              url: 'https://t.co/quote1',
+              expanded_url: 'https://x.com/CityofCleveland/status/150',
+            },
+          ],
+        },
+      }),
+    ],
+    []
+  )
+
+  assert.equal(
+    data.posts[0].text,
+    'Ripe for innovation https://x.com/CityofCleveland/status/150'
+  )
+})
+
 test('a photo on a reply to someone else is not saved', () => {
   const { photos } = applyApiTweets(
     { newestId: '100', posts: [] },

@@ -100,7 +100,8 @@ function readableText(
     '[email address]'
   )
   for (const mediaLink of mediaLinks) {
-    text = text.replaceAll(mediaLink, '')
+    // The space before it goes too, or one is left doubled mid-sentence.
+    text = text.replaceAll(` ${mediaLink}`, '').replaceAll(mediaLink, '')
   }
   for (const link of links) {
     text = text.replaceAll(link.url, link.expanded_url)
@@ -296,6 +297,11 @@ export function applyApiTweets(
       const item = mediaByKey.get(key)
       if (item?.type !== 'photo' || !item.url) return []
       const name = item.url.split('/').pop()?.split('.')[0]
+      if (!name) {
+        throw new Error(
+          `Photo on post ${tweet.id} has no file name: ${item.url}`
+        )
+      }
       return [{ sitePath: `/x-files/${tweet.id}-${name}.webp`, url: item.url }]
     })
     photos.push(...tweetPhotos)
