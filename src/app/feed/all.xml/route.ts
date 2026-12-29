@@ -4,6 +4,7 @@ import designData from '@/data/design.json'
 import travelData from '@/data/travel.json'
 import youtubeData from '@/data/youtube.json'
 import instagramData from '@/data/instagram.json'
+import xData from '@/data/x.json'
 
 export async function GET() {
   const feed = await buildEverythingFeed({
@@ -12,6 +13,7 @@ export async function GET() {
     itineraries: travelData.itineraries,
     videos: youtubeData.videos,
     instagramPosts: instagramData.posts,
+    xPosts: xData.posts,
   })
   return new Response(feed.rss2(), {
     headers: {
