@@ -1,6 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseArchiveAccount, parseArchivePosts } from './x'
+import {
+  applyApiTweets,
+  archiveNewestId,
+  parseArchiveAccount,
+  parseArchivePosts,
+  type ApiTweet,
+  type XPost,
+} from './x'
 
 const account = { id: '808', username: 'michaelfromyeg' }
 
@@ -291,4 +298,325 @@ test('a file that is not an archive file is rejected', () => {
   assert.throws(() => parseArchivePosts('<html>Not found</html>', account), {
     message: 'tweets.js is not an X archive file',
   })
+})
+
+test("an archive's newest tweet is found by id, whatever kind of tweet it is", () => {
+  const newest = archiveNewestId(
+    tweetsJs([
+      aTweet({ id_str: '999074149195644928' }),
+      aTweet({ id_str: '2137598817671487608', full_text: 'RT @someone: Hi' }),
+      aTweet({ id_str: '2136520054871298415' }),
+    ])
+  )
+
+  assert.equal(newest, '2137598817671487608')
+})
+
+// One tweet in the shape the API's user timeline returns.
+function anApiTweet(overrides: Partial<ApiTweet>): ApiTweet {
+  return {
+    id: '200',
+    text: 'A post',
+    created_at: '2026-12-29T19:09:54.000Z',
+    ...overrides,
+  }
+}
+
+function aStoredPost(overrides: Partial<XPost>): XPost {
+  return {
+    id: '100',
+    url: 'https://x.com/michaelfromyeg/status/100',
+    text: 'An older post',
+    publishedDate: '2026-12-25T17:50:50.000Z',
+    images: [],
+    ...overrides,
+  }
+}
+
+test('a new post from the API is added, newest first', () => {
+  const { data } = applyApiTweets(
+    { newestId: '100', posts: [aStoredPost({ id: '100' })] },
+    [
+      anApiTweet({
+        id: '2137989504858509396',
+        text: 'Hello from the API',
+        created_at: '2026-12-29T19:09:54.000Z',
+      }),
+    ],
+    []
+  )
+
+  assert.deepEqual(data.posts[0], {
+    id: '2137989504858509396',
+    url: 'https://x.com/michaelfromyeg/status/2137989504858509396',
+    text: 'Hello from the API',
+    publishedDate: '2026-12-29T19:09:54.000Z',
+    images: [],
+  })
+})
+
+test('the newest tweet read is remembered even when it is not kept', () => {
+  const { data } = applyApiTweets(
+    { newestId: '100', posts: [] },
+    [
+      anApiTweet({
+        id: '300',
+        text: '@adamwathan so nice for this',
+        in_reply_to_user_id: '716933677',
+      }),
+    ],
+    []
+  )
+
+  assert.deepEqual(data, { newestId: '300', posts: [] })
+})
+
+test('a reply to one of my own posts is appended to that post', () => {
+  const { data } = applyApiTweets(
+    {
+      newestId: '100',
+      posts: [aStoredPost({ id: '100', text: 'First' })],
+    },
+    [
+      anApiTweet({
+        id: '201',
+        text: 'Second',
+        conversation_id: '100',
+        in_reply_to_user_id: '808474578582388736',
+      }),
+    ],
+    []
+  )
+
+  assert.deepEqual(
+    data.posts.map((post) => [post.id, post.text]),
+    [['100', 'First\n\nSecond']]
+  )
+})
+
+test('a thread posted in one go becomes one post', () => {
+  const { data } = applyApiTweets(
+    { newestId: '100', posts: [] },
+    [
+      anApiTweet({
+        id: '202',
+        text: 'Second',
+        conversation_id: '201',
+        in_reply_to_user_id: '808474578582388736',
+      }),
+      anApiTweet({ id: '201', text: 'First', conversation_id: '201' }),
+    ],
+    []
+  )
+
+  assert.deepEqual(
+    data.posts.map((post) => [post.id, post.text]),
+    [['201', 'First\n\nSecond']]
+  )
+})
+
+test("a reply to myself under someone else's post is left out", () => {
+  const { data } = applyApiTweets(
+    { newestId: '100', posts: [aStoredPost({ id: '100', text: 'Mine' })] },
+    [
+      anApiTweet({
+        id: '201',
+        text: '@jdan truly amazing stuff',
+        conversation_id: '2137258020879176142',
+        in_reply_to_user_id: '808474578582388736',
+      }),
+    ],
+    []
+  )
+
+  assert.deepEqual(
+    data.posts.map((post) => [post.id, post.text]),
+    [['100', 'Mine']]
+  )
+})
+
+test('a retweet from the API is left out', () => {
+  const { data } = applyApiTweets(
+    { newestId: '100', posts: [] },
+    [
+      anApiTweet({
+        id: '201',
+        text: 'RT @someone: Their post',
+        referenced_tweets: [{ type: 'retweeted', id: '150' }],
+      }),
+    ],
+    []
+  )
+
+  assert.deepEqual(data.posts, [])
+})
+
+test('a tweet already read is ignored, so a thread part is not appended twice', () => {
+  const { data } = applyApiTweets(
+    {
+      newestId: '201',
+      posts: [aStoredPost({ id: '100', text: 'First\n\nSecond' })],
+    },
+    [
+      anApiTweet({
+        id: '201',
+        text: 'Second',
+        conversation_id: '100',
+        in_reply_to_user_id: '808474578582388736',
+      }),
+    ],
+    []
+  )
+
+  assert.deepEqual(data, {
+    newestId: '201',
+    posts: [aStoredPost({ id: '100', text: 'First\n\nSecond' })],
+  })
+})
+
+test("a photo's link is dropped, and the photo is listed to be saved under the archive's naming", () => {
+  const { data, photos } = applyApiTweets(
+    { newestId: '100', posts: [] },
+    [
+      anApiTweet({
+        id: '2118795230736785429',
+        text: 'last day https://t.co/photo1',
+        entities: {
+          urls: [
+            {
+              url: 'https://t.co/photo1',
+              expanded_url:
+                'https://x.com/michaelfromyeg/status/2118795230736785429/photo/1',
+              media_key: '3_1',
+            },
+          ],
+        },
+        attachments: { media_keys: ['3_1'] },
+      }),
+    ],
+    [
+      {
+        media_key: '3_1',
+        type: 'photo',
+        url: 'https://pbs.twimg.com/media/HWd4BTVa8AAdagK.jpg',
+      },
+    ]
+  )
+
+  assert.deepEqual(
+    [data.posts[0].text, data.posts[0].images, photos],
+    [
+      'last day',
+      ['/x-files/2118795230736785429-HWd4BTVa8AAdagK.webp'],
+      [
+        {
+          sitePath: '/x-files/2118795230736785429-HWd4BTVa8AAdagK.webp',
+          url: 'https://pbs.twimg.com/media/HWd4BTVa8AAdagK.jpg',
+        },
+      ],
+    ]
+  )
+})
+
+test("a photo's link in the middle of the text leaves no doubled space", () => {
+  const { data } = applyApiTweets(
+    { newestId: '100', posts: [] },
+    [
+      anApiTweet({
+        id: '201',
+        text: 'Ripe for innovation https://t.co/photo1 https://t.co/quote1',
+        entities: {
+          urls: [
+            {
+              url: 'https://t.co/photo1',
+              expanded_url: 'https://x.com/michaelfromyeg/status/201/photo/1',
+              media_key: '3_1',
+            },
+            {
+              url: 'https://t.co/quote1',
+              expanded_url: 'https://x.com/CityofCleveland/status/150',
+            },
+          ],
+        },
+      }),
+    ],
+    []
+  )
+
+  assert.equal(
+    data.posts[0].text,
+    'Ripe for innovation https://x.com/CityofCleveland/status/150'
+  )
+})
+
+test('a photo on a reply to someone else is not saved', () => {
+  const { photos } = applyApiTweets(
+    { newestId: '100', posts: [] },
+    [
+      anApiTweet({
+        id: '201',
+        text: '@someone look',
+        in_reply_to_user_id: '716933677',
+        attachments: { media_keys: ['3_1'] },
+      }),
+    ],
+    [
+      {
+        media_key: '3_1',
+        type: 'photo',
+        url: 'https://pbs.twimg.com/media/Abc.jpg',
+      },
+    ]
+  )
+
+  assert.deepEqual(photos, [])
+})
+
+test('a video from the API is not listed as a photo', () => {
+  const { data, photos } = applyApiTweets(
+    { newestId: '100', posts: [] },
+    [anApiTweet({ id: '201', attachments: { media_keys: ['7_1'] } })],
+    [{ media_key: '7_1', type: 'video' }]
+  )
+
+  assert.deepEqual([data.posts[0].images, photos], [[], []])
+})
+
+test('a long post uses its full text, not the shortened one', () => {
+  const { data } = applyApiTweets(
+    { newestId: '100', posts: [] },
+    [
+      anApiTweet({
+        id: '201',
+        text: 'misc life stuff i have been using…',
+        note_tweet: {
+          text: 'misc life stuff i have been using personal agents for lately, at https://t.co/abc',
+          entities: {
+            urls: [
+              {
+                url: 'https://t.co/abc',
+                expanded_url: 'https://michaeldemar.co',
+              },
+            ],
+          },
+        },
+      }),
+    ],
+    []
+  )
+
+  assert.equal(
+    data.posts[0].text,
+    'misc life stuff i have been using personal agents for lately, at https://michaeldemar.co'
+  )
+})
+
+test('an email address in a post from the API is masked', () => {
+  const { data } = applyApiTweets(
+    { newestId: '100', posts: [] },
+    [anApiTweet({ id: '201', text: 'write to someone@example.com' })],
+    []
+  )
+
+  assert.equal(data.posts[0].text, 'write to [email address]')
 })

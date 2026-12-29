@@ -5,8 +5,10 @@ import fs from 'fs/promises'
 import path from 'path'
 import sharp from 'sharp'
 import {
+  archiveNewestId,
   parseArchiveAccount,
   parseArchivePosts,
+  type XData,
   type XPost,
 } from '../src/lib/x'
 
@@ -53,10 +55,8 @@ async function main() {
   const account = parseArchiveAccount(
     await fs.readFile(path.join(archiveDir, 'account.js'), 'utf8')
   )
-  const archivePosts = parseArchivePosts(
-    await fs.readFile(path.join(archiveDir, 'tweets.js'), 'utf8'),
-    account
-  )
+  const tweetsJs = await fs.readFile(path.join(archiveDir, 'tweets.js'), 'utf8')
+  const archivePosts = parseArchivePosts(tweetsJs, account)
 
   await fs.mkdir(path.join(process.cwd(), 'public', IMAGE_FOLDER), {
     recursive: true,
@@ -76,7 +76,9 @@ async function main() {
     })
   }
 
-  await fs.writeFile(OUTPUT_PATH, JSON.stringify({ posts }, null, 2) + '\n')
+  // sync-x carries on from the newest tweet the archive holds.
+  const data: XData = { newestId: archiveNewestId(tweetsJs), posts }
+  await fs.writeFile(OUTPUT_PATH, JSON.stringify(data, null, 2) + '\n')
   console.log(`Imported ${posts.length} posts from @${account.username}`)
 }
 
