@@ -7,9 +7,10 @@ import remarkGfm from 'remark-gfm'
 export const SITE_URL = 'https://michaeldemar.co'
 export const BLOG_FEED_PATH = '/feed.xml'
 export const EVERYTHING_FEED_PATH = '/feed/all.xml'
-// The everything feed carries years of social posts. Readers download the
-// whole file on every check, so it holds only the newest entries.
-const EVERYTHING_FEED_LIMIT = 200
+// Social accounts hold years of posts, and readers download the whole feed
+// on every check, so the everything feed carries only the newest of them.
+// Everything else (blog, design, travel, videos) always stays in.
+const SOCIAL_ENTRY_LIMIT = 100
 
 const author = {
   name: 'Michael DeMarco',
@@ -284,8 +285,13 @@ interface FeedOptions {
   // Path the feed is served from, e.g. /feed.xml
   path: string
   entries: FeedEntry[]
-  // Keep only this many of the newest entries. Omit to keep them all.
-  limit?: number
+}
+
+// Newest first, keeping only the first `limit` when one is given.
+function newestEntries(entries: FeedEntry[], limit?: number): FeedEntry[] {
+  return [...entries]
+    .sort((a, b) => b.date.getTime() - a.date.getTime())
+    .slice(0, limit)
 }
 
 export async function buildFeed(options: FeedOptions): Promise<Feed> {
@@ -314,9 +320,7 @@ export async function buildFeed(options: FeedOptions): Promise<Feed> {
     }
   }
 
-  const newestFirst = [...options.entries]
-    .sort((a, b) => b.date.getTime() - a.date.getTime())
-    .slice(0, options.limit)
+  const newestFirst = newestEntries(options.entries)
   const bodies = await Promise.all(
     newestFirst.map((entry) => markdownToFeedHtml(entry.markdown))
   )
@@ -366,9 +370,13 @@ export function buildEverythingFeed(content: {
       ...designEntries(content.projects),
       ...travelEntries(content.itineraries),
       ...youtubeEntries(content.videos),
-      ...instagramEntries(content.instagramPosts),
-      ...xEntries(content.xPosts),
+      ...newestEntries(
+        [
+          ...instagramEntries(content.instagramPosts),
+          ...xEntries(content.xPosts),
+        ],
+        SOCIAL_ENTRY_LIMIT
+      ),
     ],
-    limit: EVERYTHING_FEED_LIMIT,
   })
 }

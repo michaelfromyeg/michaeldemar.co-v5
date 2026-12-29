@@ -677,8 +677,8 @@ test('a link in a post on X is clickable, without the full stop after it', async
   )
 })
 
-test('the everything feed keeps only the 200 newest entries', async () => {
-  const xPosts = Array.from({ length: 201 }, (_unused, index) =>
+test('the everything feed keeps only the 100 newest social posts', async () => {
+  const xPosts = Array.from({ length: 101 }, (_unused, index) =>
     anXPost({
       url: `https://x.com/michaelfromyeg/status/${index}`,
       publishedDate: new Date(Date.UTC(2026, 0, 1 + index)).toISOString(),
@@ -696,12 +696,62 @@ test('the everything feed keeps only the 200 newest entries', async () => {
 
   const links = rssItems(feed.rss2()).map((item) => item.link)
   assert.deepEqual(
-    [links.length, links[0], links[199]],
+    [links.length, links[0], links[99]],
     [
-      200,
-      'https://x.com/michaelfromyeg/status/200',
+      100,
+      'https://x.com/michaelfromyeg/status/100',
       'https://x.com/michaelfromyeg/status/1',
     ]
+  )
+})
+
+test('Instagram posts and posts on X share the limit on social posts', async () => {
+  const xPosts = Array.from({ length: 100 }, (_unused, index) =>
+    anXPost({
+      url: `https://x.com/michaelfromyeg/status/${index}`,
+      publishedDate: '2026-06-01T00:00:00.000Z',
+    })
+  )
+
+  const feed = await buildEverythingFeed({
+    posts: [],
+    projects: [],
+    itineraries: [],
+    videos: [],
+    instagramPosts: [
+      anInstagramPost({ publishedDate: '2018-01-01T00:00:00.000Z' }),
+    ],
+    xPosts,
+  })
+
+  assert.deepEqual(
+    rssItems(feed.rss2()).filter((item) => item.category === 'Instagram'),
+    []
+  )
+})
+
+test('an old blog post stays in the everything feed, however many social posts are newer', async () => {
+  const xPosts = Array.from({ length: 101 }, (_unused, index) =>
+    anXPost({
+      url: `https://x.com/michaelfromyeg/status/${index}`,
+      publishedDate: '2026-06-01T00:00:00.000Z',
+    })
+  )
+
+  const feed = await buildEverythingFeed({
+    posts: [
+      aPost({ slug: 'old-post', publishedDate: '2018-01-01T12:00:00.000Z' }),
+    ],
+    projects: [],
+    itineraries: [],
+    videos: [],
+    instagramPosts: [],
+    xPosts,
+  })
+
+  assert.equal(
+    rssItems(feed.rss2()).at(-1)?.link,
+    'https://michaeldemar.co/blog/old-post'
   )
 })
 

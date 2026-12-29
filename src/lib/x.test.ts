@@ -151,6 +151,27 @@ test('an email address in a post is masked, and a mention is kept', () => {
   )
 })
 
+test('an email address inside a link is left alone, so the link still works', () => {
+  const posts = parseArchivePosts(
+    tweetsJs([
+      aTweet({
+        full_text: 'Sign up https://t.co/abc',
+        entities: {
+          urls: [
+            {
+              url: 'https://t.co/abc',
+              expanded_url: 'https://example.com/invite?email=a@b.co',
+            },
+          ],
+        },
+      }),
+    ]),
+    account
+  )
+
+  assert.equal(posts[0].text, 'Sign up https://example.com/invite?email=a@b.co')
+})
+
 test('a package version is not mistaken for an email address', () => {
   const posts = parseArchivePosts(
     tweetsJs([aTweet({ full_text: 'Need to install vercel@39.1.0' })]),

@@ -58,7 +58,7 @@ The image-processing step is idempotent: existing files in `public/*-files/` are
   - `blog.ts`, `design.ts`, `travel.ts` — per-database fetchers
   - `fetch.ts` — HTTP helpers (cover images are handled in `index.ts`)
   - `types.ts` — `BlogPost`, `DesignProject`, `TravelItinerary`, `Waypoint` + type guards
-- `src/lib/feed.ts` — RSS feeds. Every source is mapped to a `FeedEntry`; `/feed.xml` is blog-only, `/feed/all.xml` merges every source and keeps the 200 newest entries. To add a source, write a `*Entries` mapper and add it to `buildEverythingFeed`.
+- `src/lib/feed.ts` — RSS feeds. Every source is mapped to a `FeedEntry`; `/feed.xml` is blog-only, `/feed/all.xml` merges every source, keeping only the 100 newest social posts (Instagram and X together). To add a source, write a `*Entries` mapper and add it to `buildEverythingFeed`.
 - `src/components/ui/` — shadcn/ui components (config in `components.json`)
 - `src/components/mdx/` — MDX rendering components used by `next-mdx-remote`
 - `src/data/` — generated JSON, committed so CI and `quickbuild` work without Notion/Cloudflare secrets. `cv.json`/`resume.json` are hand-edited, not generated.

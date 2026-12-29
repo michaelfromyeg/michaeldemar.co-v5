@@ -64,7 +64,15 @@ export function parseArchiveAccount(accountJs: string): ArchiveAccount {
 
 // The archive shortens every link to t.co and HTML-escapes &, < and >.
 function readableText(tweet: ArchiveTweet): string {
-  let text = tweet.full_text
+  // The posts land in a public repo and feed, where address harvesters read
+  // them far more than they read x.com, so a written-out email address is
+  // masked. This runs while links are still t.co, so one inside a link's
+  // real address cannot be touched. Ending in letters keeps package versions
+  // like vercel@39.1.0 as written.
+  let text = tweet.full_text.replace(
+    /[\w.+-]+@[\w-]+(\.[\w-]+)*\.[a-z]{2,}\b/gi,
+    '[email address]'
+  )
   for (const link of tweet.entities?.urls ?? []) {
     text = text.replaceAll(link.url, link.expanded_url)
   }
@@ -72,17 +80,11 @@ function readableText(tweet: ArchiveTweet): string {
   for (const media of tweet.extended_entities?.media ?? []) {
     text = text.replaceAll(media.url, '')
   }
-  return (
-    text
-      .replaceAll('&lt;', '<')
-      .replaceAll('&gt;', '>')
-      .replaceAll('&amp;', '&')
-      // The posts land in a public repo and feed, where address harvesters
-      // read them far more than they read x.com.
-      // Ending in letters keeps package versions like vercel@39.1.0 as written.
-      .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)*\.[a-z]{2,}\b/gi, '[email address]')
-      .trim()
-  )
+  return text
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&amp;', '&')
+    .trim()
 }
 
 function photoFiles(tweet: ArchiveTweet): string[] {
