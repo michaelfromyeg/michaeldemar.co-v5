@@ -25,6 +25,9 @@ npm run generate-data    # Fetch content from Notion → src/data/*.json
 npm run find-subdomains  # Query Cloudflare → src/data/subdomains.json
 npm run fetch-youtube    # Fetch the channel's RSS feed → src/data/youtube.json (no secrets needed)
 npm run fetch-instagram  # Fetch posts from the Instagram API → src/data/instagram.json + public/instagram-files/
+
+# Run by hand, not part of prebuild
+npm run import-x-archive -- <archive>/data  # Import posts from an X account archive → src/data/x.json + public/x-files/
 ```
 
 `prebuild` runs `find-subdomains`, `generate-data`, `fetch-youtube`, then `fetch-instagram`. `postbuild` runs `next-sitemap` (config in `next-sitemap.config.js`). Use `quickbuild` when iterating on the site without re-fetching from Notion/Cloudflare.
@@ -42,7 +45,8 @@ This is a Next.js 16 (App Router, React 19, Turbopack) personal website. Content
 3. **`scripts/find-subdomains.ts`** queries the Cloudflare DNS API and writes `src/data/subdomains.json`.
 4. **`scripts/fetch-youtube.ts`** reads the YouTube channel's RSS feed (latest 15 videos) and writes `src/data/youtube.json`, which only the everything feed uses. If YouTube is unreachable it warns and keeps the committed snapshot instead of failing the build.
 5. **`scripts/fetch-instagram.ts`** reads every post from the Instagram API (one request per 100 posts) and writes `src/data/instagram.json`, which only the everything feed uses. Each post's cover image is saved once as `public/instagram-files/<postId>.webp` (Instagram's own image URLs expire) and reused after that, so commit new ones. If Instagram is unreachable it warns and keeps the committed snapshot; a rejected token fails the build.
-6. **Pages** import these JSON files directly — no runtime Notion calls.
+6. **`scripts/import-x-archive.ts`** is run by hand, not in `prebuild`. It reads an X account archive (x.com Settings -> Your account -> Download an archive of your data) and writes the account's own posts to `src/data/x.json`, which only the everything feed uses. Retweets and replies to other people are left out, and a thread becomes one post. Photos are saved as `public/x-files/<tweetId>-<mediaId>.webp`; videos and GIFs are not copied. Posts newer than the archive are missing until it is run again with a newer one.
+7. **Pages** import these JSON files directly — no runtime Notion calls.
 
 The image-processing step is idempotent: existing files in `public/*-files/` are reused, so re-running `generate-data` is cheap after the first run.
 
@@ -54,7 +58,7 @@ The image-processing step is idempotent: existing files in `public/*-files/` are
   - `blog.ts`, `design.ts`, `travel.ts` — per-database fetchers
   - `fetch.ts` — HTTP helpers (cover images are handled in `index.ts`)
   - `types.ts` — `BlogPost`, `DesignProject`, `TravelItinerary`, `Waypoint` + type guards
-- `src/lib/feed.ts` — RSS feeds. Every source is mapped to a `FeedEntry`; `/feed.xml` is blog-only, `/feed/all.xml` merges every source. To add a source, write a `*Entries` mapper and add it to `buildEverythingFeed`.
+- `src/lib/feed.ts` — RSS feeds. Every source is mapped to a `FeedEntry`; `/feed.xml` is blog-only, `/feed/all.xml` merges every source and keeps the 200 newest entries. To add a source, write a `*Entries` mapper and add it to `buildEverythingFeed`.
 - `src/components/ui/` — shadcn/ui components (config in `components.json`)
 - `src/components/mdx/` — MDX rendering components used by `next-mdx-remote`
 - `src/data/` — generated JSON, committed so CI and `quickbuild` work without Notion/Cloudflare secrets. `cv.json`/`resume.json` are hand-edited, not generated.

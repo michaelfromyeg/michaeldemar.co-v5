@@ -7,6 +7,9 @@ import remarkGfm from 'remark-gfm'
 export const SITE_URL = 'https://michaeldemar.co'
 export const BLOG_FEED_PATH = '/feed.xml'
 export const EVERYTHING_FEED_PATH = '/feed/all.xml'
+// The everything feed carries years of social posts. Readers download the
+// whole file on every check, so it holds only the newest entries.
+const EVERYTHING_FEED_LIMIT = 200
 
 const author = {
   name: 'Michael DeMarco',
@@ -15,7 +18,7 @@ const author = {
 }
 
 // One published thing, whatever it is and wherever it lives. Every source
-// (blog, design, travel, YouTube, Instagram) is mapped to this, so the
+// (blog, design, travel, YouTube, Instagram, X) is mapped to this, so the
 // feeds only ever deal with one shape.
 export interface FeedEntry {
   // Shown as the item's category, so readers can filter a mixed feed.
@@ -75,6 +78,13 @@ interface InstagramPostInput {
   image: string | null
 }
 
+interface XPostInput {
+  url: string
+  text: string
+  publishedDate: string
+  images: string[]
+}
+
 export function blogEntries(posts: BlogPostInput[]): FeedEntry[] {
   return posts
     .filter((post) => post.status === 'Published')
@@ -131,14 +141,30 @@ export function travelEntries(
   }))
 }
 
+function escapeMarkdown(text: string): string {
+  return text.replace(/[!-/:-@[-`{-~]/g, '\\$&')
+}
+
+// A link ends before any closing punctuation, which belongs to the sentence.
+const LINK = /(https?:\/\/[^\s<>]*[^\s<>.,;:!?)\]'"])/
+
 // Backslash-escapes every ASCII punctuation character, which CommonMark
 // renders as the literal character, so plain text survives the Markdown
-// renderer as written. Leading spaces go too: four of them would start a
-// code block.
+// renderer as written. Links are the exception: they stay clickable. Leading
+// spaces go too: four of them would start a code block.
 function plainTextToMarkdown(text: string): string {
   return text
     .split('\n')
-    .map((line) => line.trimStart().replace(/[!-/:-@[-`{-~]/g, '\\$&'))
+    .map((line) =>
+      line
+        .trimStart()
+        .split(LINK)
+        // split() puts the captured links at the odd positions.
+        .map((part, index) =>
+          index % 2 === 1 ? `<${part}>` : escapeMarkdown(part)
+        )
+        .join('')
+    )
     .join('  \n')
 }
 
@@ -162,15 +188,15 @@ export function youtubeEntries(videos: YouTubeVideoInput[]): FeedEntry[] {
   }))
 }
 
-const INSTAGRAM_TITLE_LENGTH = 80
+const TITLE_LENGTH = 80
 
-// Instagram posts have no title, so the start of the caption stands in: its
-// first line, cut at a word boundary if it runs long.
-function instagramTitle(caption: string): string {
-  const firstLine = caption.trim().split('\n')[0]
-  if (!firstLine) return 'Instagram post'
-  if (firstLine.length <= INSTAGRAM_TITLE_LENGTH) return firstLine
-  const cut = firstLine.slice(0, INSTAGRAM_TITLE_LENGTH)
+// Social posts have no title, so the start of the text stands in: its first
+// line, cut at a word boundary if it runs long.
+function titleFromText(text: string, fallback: string): string {
+  const firstLine = text.trim().split('\n')[0]
+  if (!firstLine) return fallback
+  if (firstLine.length <= TITLE_LENGTH) return firstLine
+  const cut = firstLine.slice(0, TITLE_LENGTH)
   const lastSpace = cut.lastIndexOf(' ')
   return `${lastSpace > 0 ? cut.slice(0, lastSpace) : cut}...`
 }
@@ -179,7 +205,7 @@ function instagramTitle(caption: string): string {
 // Only the cover is shown: the rest of a carousel is one click away.
 export function instagramEntries(posts: InstagramPostInput[]): FeedEntry[] {
   return posts.map((post) => {
-    const title = instagramTitle(post.caption)
+    const title = titleFromText(post.caption, 'Instagram post')
     return {
       source: 'Instagram',
       url: post.url,
@@ -193,6 +219,27 @@ export function instagramEntries(posts: InstagramPostInput[]): FeedEntry[] {
         .join('\n\n'),
       date: new Date(post.publishedDate),
       image: post.image ?? undefined,
+    }
+  })
+}
+
+// A post's body is its text above its photos. A thread is already one post.
+export function xEntries(posts: XPostInput[]): FeedEntry[] {
+  return posts.map((post) => {
+    const title = titleFromText(post.text, 'Post on X')
+    return {
+      source: 'X',
+      url: post.url,
+      title,
+      description: title,
+      markdown: [
+        plainTextToMarkdown(post.text),
+        ...post.images.map((image) => `![](<${image}>)`),
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
+      date: new Date(post.publishedDate),
+      image: post.images[0],
     }
   })
 }
@@ -237,6 +284,8 @@ interface FeedOptions {
   // Path the feed is served from, e.g. /feed.xml
   path: string
   entries: FeedEntry[]
+  // Keep only this many of the newest entries. Omit to keep them all.
+  limit?: number
 }
 
 export async function buildFeed(options: FeedOptions): Promise<Feed> {
@@ -265,9 +314,9 @@ export async function buildFeed(options: FeedOptions): Promise<Feed> {
     }
   }
 
-  const newestFirst = [...options.entries].sort(
-    (a, b) => b.date.getTime() - a.date.getTime()
-  )
+  const newestFirst = [...options.entries]
+    .sort((a, b) => b.date.getTime() - a.date.getTime())
+    .slice(0, options.limit)
   const bodies = await Promise.all(
     newestFirst.map((entry) => markdownToFeedHtml(entry.markdown))
   )
@@ -305,11 +354,12 @@ export function buildEverythingFeed(content: {
   itineraries: TravelItineraryInput[]
   videos: YouTubeVideoInput[]
   instagramPosts: InstagramPostInput[]
+  xPosts: XPostInput[]
 }): Promise<Feed> {
   return buildFeed({
     title: 'Michael DeMarco: Everything',
     description:
-      'Everything Michael DeMarco publishes: blog posts, design projects, travel itineraries, videos and Instagram posts',
+      'Everything Michael DeMarco publishes: blog posts, design projects, travel itineraries, videos, Instagram posts and posts on X',
     path: EVERYTHING_FEED_PATH,
     entries: [
       ...blogEntries(content.posts),
@@ -317,6 +367,8 @@ export function buildEverythingFeed(content: {
       ...travelEntries(content.itineraries),
       ...youtubeEntries(content.videos),
       ...instagramEntries(content.instagramPosts),
+      ...xEntries(content.xPosts),
     ],
+    limit: EVERYTHING_FEED_LIMIT,
   })
 }
