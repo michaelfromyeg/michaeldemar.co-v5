@@ -3244,7 +3244,7 @@
     {
       "id": "1859795629746291121",
       "url": "https://x.com/michaelfromyeg/status/1859795629746291121",
-      "text": "i think this is a very good idea (shoutout @jeff_weinstein)... so i built it myself at the world's shortest hackathon™️\n\nforward email to michaelfromyeg+ai@gmail.com -> send to llm for triage -> @NotionHQ task DB\n\nwith a bit of google apps script + @vercel + @OpenAI we get this https://x.com/jeff_weinstein/status/1857506026729398307",
+      "text": "i think this is a very good idea (shoutout @jeff_weinstein)... so i built it myself at the world's shortest hackathon™️\n\nforward email to [email address] -> send to llm for triage -> @NotionHQ task DB\n\nwith a bit of google apps script + @vercel + @OpenAI we get this https://x.com/jeff_weinstein/status/1857506026729398307",
       "publishedDate": "2024-11-22T03:06:46.000Z",
       "images": [
         "/x-files/1859795629746291121-Gc9RyX5aAAAQRzJ.webp",

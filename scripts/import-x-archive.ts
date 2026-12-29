@@ -39,6 +39,17 @@ async function main() {
     )
   }
 
+  // X splits a very large archive's tweets across tweets-part1.js and so on.
+  // Reading only tweets.js would import part of the account without saying so.
+  const extraParts = (await fs.readdir(archiveDir)).filter((name) =>
+    /^tweets-part\d+\.js$/.test(name)
+  )
+  if (extraParts.length > 0) {
+    throw new Error(
+      `This archive splits its posts across more files, which this import does not read: ${extraParts.join(', ')}`
+    )
+  }
+
   const account = parseArchiveAccount(
     await fs.readFile(path.join(archiveDir, 'account.js'), 'utf8')
   )

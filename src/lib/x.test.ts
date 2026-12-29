@@ -135,6 +135,31 @@ test('escaped &, < and > are turned back into the characters', () => {
   assert.equal(posts[0].text, 'R&D: a < b > c')
 })
 
+test('an email address in a post is masked, and a mention is kept', () => {
+  const posts = parseArchivePosts(
+    tweetsJs([
+      aTweet({
+        full_text: 'forward email to someone+ai@example.com -> @NotionHQ task',
+      }),
+    ]),
+    account
+  )
+
+  assert.equal(
+    posts[0].text,
+    'forward email to [email address] -> @NotionHQ task'
+  )
+})
+
+test('a package version is not mistaken for an email address', () => {
+  const posts = parseArchivePosts(
+    tweetsJs([aTweet({ full_text: 'Need to install vercel@39.1.0' })]),
+    account
+  )
+
+  assert.equal(posts[0].text, 'Need to install vercel@39.1.0')
+})
+
 test('a retweet is left out', () => {
   const posts = parseArchivePosts(
     tweetsJs([aTweet({ full_text: 'RT @someone: Their post' })]),

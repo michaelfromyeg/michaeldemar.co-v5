@@ -72,11 +72,17 @@ function readableText(tweet: ArchiveTweet): string {
   for (const media of tweet.extended_entities?.media ?? []) {
     text = text.replaceAll(media.url, '')
   }
-  return text
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&amp;', '&')
-    .trim()
+  return (
+    text
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&amp;', '&')
+      // The posts land in a public repo and feed, where address harvesters
+      // read them far more than they read x.com.
+      // Ending in letters keeps package versions like vercel@39.1.0 as written.
+      .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)*\.[a-z]{2,}\b/gi, '[email address]')
+      .trim()
+  )
 }
 
 function photoFiles(tweet: ArchiveTweet): string[] {
